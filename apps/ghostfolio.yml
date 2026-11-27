@@ -1,0 +1,64 @@
+id: ghostfolio
+name: Ghostfolio
+category: Business
+description: Ghostfolio portfolio tracker with PostgreSQL and Valkey. Open the app on first visit to create the initial user account.
+service: ghostfolio
+port: 3333
+expose: true
+image: ghostfolio/ghostfolio
+image_tag: '3.100.0'
+env:
+  ACCESS_TOKEN_SALT: { description: Salt used to sign access tokens, generate: true }
+  JWT_SECRET_KEY: { description: Secret used to sign JSON Web Tokens, generate: true }
+  POSTGRES_PASSWORD: { description: PostgreSQL password for Ghostfolio, generate: true }
+  REDIS_PASSWORD: { description: Valkey password for Ghostfolio, generate: true }
+  ROOT_URL: { value: '{url}', description: Public URL used for links and callbacks, secret: false }
+  TRUST_PROXY: { value: '1', description: Trust the forgenerd reverse proxy for client IPs, secret: false }
+compose: |
+  services:
+    ghostfolio:
+      image: ghostfolio/ghostfolio:${IMAGE_TAG}
+      environment:
+        ACCESS_TOKEN_SALT: ${ACCESS_TOKEN_SALT}
+        DATABASE_URL: postgresql://ghostfolio:${POSTGRES_PASSWORD}@db:5432/ghostfolio?connect_timeout=300
+        JWT_SECRET_KEY: ${JWT_SECRET_KEY}
+        HOST: 0.0.0.0
+        PORT: "3333"
+        POSTGRES_DB: ghostfolio
+        POSTGRES_USER: ghostfolio
+        POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+        REDIS_HOST: valkey
+        REDIS_PORT: "6379"
+        REDIS_PASSWORD: ${REDIS_PASSWORD}
+        ROOT_URL: ${ROOT_URL}
+        TRUST_PROXY: ${TRUST_PROXY}
+      depends_on:
+        db:
+          condition: service_healthy
+        valkey:
+          condition: service_healthy
+    db:
+      image: postgres:18-alpine
+      environment:
+        POSTGRES_USER: ghostfolio
+        POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+        POSTGRES_DB: ghostfolio
+      volumes:
+        - db:/var/lib/postgresql
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U ghostfolio -d ghostfolio"]
+        interval: 5s
+        timeout: 3s
+        retries: 30
+    valkey:
+      image: valkey/valkey:9-alpine
+      environment:
+        REDIS_PASSWORD: ${REDIS_PASSWORD}
+      command: ["/bin/sh", "-c", "exec valkey-server --requirepass \"$${REDIS_PASSWORD}\""]
+      healthcheck:
+        test: ["CMD-SHELL", "valkey-cli -a \"$${REDIS_PASSWORD}\" ping | grep PONG"]
+        interval: 5s
+        timeout: 3s
+        retries: 30
+  volumes:
+    db:

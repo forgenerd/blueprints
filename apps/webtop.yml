@@ -1,0 +1,26 @@
+id: webtop
+name: Webtop
+category: Development
+description: Webtop provides a Linux desktop in a browser. Sign in with the generated user and password.
+service: webtop
+port: 3000
+expose: true
+image: lscr.io/linuxserver/webtop
+image_tag: ubuntu-xfce-version-5edfcc54
+env:
+  WEBTOP_USER: { value: 'admin', description: HTTP basic authentication user name, secret: false }
+  WEBTOP_PASSWORD: { description: HTTP basic authentication password, generate: true }
+  WEBTOP_TIMEZONE: { value: 'Etc/UTC', description: Timezone used by the desktop, secret: false }
+compose: |
+  services:
+    webtop:
+      image: lscr.io/linuxserver/webtop:${IMAGE_TAG}
+      environment:
+        CUSTOM_USER: ${WEBTOP_USER}
+        PASSWORD: ${WEBTOP_PASSWORD}
+        TZ: ${WEBTOP_TIMEZONE}
+      shm_size: 1gb
+      volumes:
+        - config:/config
+  volumes:
+    config:

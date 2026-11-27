@@ -1,0 +1,27 @@
+id: maildev
+name: MailDev
+category: Development
+description: Development mail catcher with a browser UI. Use the generated web password to inspect messages, and send test SMTP mail to maildev:1025 from the stack.
+service: maildev
+port: 1080
+expose: true
+image: maildev/maildev
+image_tag: '3.0.0'
+env:
+  MAILDEV_WEB_USER: { value: admin, description: Web interface username, secret: false }
+  MAILDEV_WEB_PASS: { description: Web interface password, generate: true }
+compose: |
+  services:
+    maildev:
+      image: maildev/maildev:${IMAGE_TAG}
+      environment:
+        MAILDEV_WEB_USER: ${MAILDEV_WEB_USER}
+        MAILDEV_WEB_PASS: ${MAILDEV_WEB_PASS}
+        MAILDEV_MAIL_DIRECTORY: /data
+        MAILDEV_SMTP_PORT: "1025"
+        MAILDEV_WEB_PORT: "1080"
+        MAILDEV_IP: 0.0.0.0
+      volumes:
+        - data:/data
+  volumes:
+    data:

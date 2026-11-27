@@ -1,0 +1,31 @@
+id: serpbear
+name: SerpBear
+category: Analytics
+description: SerpBear tracks search engine positions with SQLite. Sign in with the generated credentials, then configure a scraping API or proxy in Settings.
+service: serpbear
+port: 3000
+expose: true
+image: towfiqi/serpbear
+image_tag: 3.1.2
+env:
+  SERPBEAR_URL: { value: '{url}', description: Public URL of SerpBear, secret: false }
+  SERPBEAR_USER: { value: admin, description: Initial SerpBear username, secret: false }
+  SERPBEAR_PASSWORD: { description: Initial SerpBear password, generate: true }
+  SERPBEAR_SECRET: { description: Secret used to encrypt stored provider credentials, generate: true }
+  SERPBEAR_APIKEY: { description: API key for SerpBear's API, generate: true }
+  SERPBEAR_SESSION_DURATION: { value: '24', description: Login session duration in hours, secret: false }
+compose: |
+  services:
+    serpbear:
+      image: towfiqi/serpbear:${IMAGE_TAG}
+      environment:
+        USER_NAME: ${SERPBEAR_USER}
+        PASSWORD: ${SERPBEAR_PASSWORD}
+        SECRET: ${SERPBEAR_SECRET}
+        APIKEY: ${SERPBEAR_APIKEY}
+        SESSION_DURATION: ${SERPBEAR_SESSION_DURATION}
+        NEXT_PUBLIC_APP_URL: ${SERPBEAR_URL}
+      volumes:
+        - data:/app/data
+  volumes:
+    data:

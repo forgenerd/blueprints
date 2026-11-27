@@ -1,0 +1,26 @@
+id: filezilla
+name: FileZilla
+category: Files
+description: Web-based FileZilla desktop with persistent settings. Sign in with the generated basic-auth password, then use the FileZilla session.
+service: filezilla
+port: 3000
+expose: true
+image: lscr.io/linuxserver/filezilla
+image_tag: 3.69.6-1-ls45
+env:
+  FILEZILLA_PASSWORD: { description: Password for the FileZilla web session, generate: true }
+compose: |
+  services:
+    filezilla:
+      image: lscr.io/linuxserver/filezilla:${IMAGE_TAG}
+      environment:
+        PUID: "1000"
+        PGID: "1000"
+        TZ: Etc/UTC
+        CUSTOM_USER: admin
+        PASSWORD: ${FILEZILLA_PASSWORD}
+      shm_size: "1gb"
+      volumes:
+        - config:/config
+  volumes:
+    config:

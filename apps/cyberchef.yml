@@ -1,0 +1,13 @@
+id: cyberchef
+name: CyberChef
+category: Security
+description: Browser-based toolkit for encoding, encryption, compression and data analysis. Open the app on its domain to use it.
+service: cyberchef
+port: 8080
+expose: true
+image: ghcr.io/gchq/cyberchef
+image_tag: 11.6.0
+compose: |
+  services:
+    cyberchef:
+      image: ghcr.io/gchq/cyberchef:${IMAGE_TAG}

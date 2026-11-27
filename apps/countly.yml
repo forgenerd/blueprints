@@ -1,0 +1,17 @@
+id: countly
+name: Countly
+category: Analytics
+description: Countly product analytics with an embedded MongoDB and persistent storage. Open the site and complete the initial setup wizard.
+service: countly
+port: 80
+expose: true
+image: countly/countly-server
+image_tag: 25.03.60
+compose: |
+  services:
+    countly:
+      image: countly/countly-server:${IMAGE_TAG}
+      volumes:
+        - data:/var/lib/mongodb
+  volumes:
+    data:

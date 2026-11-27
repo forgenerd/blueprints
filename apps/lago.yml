@@ -1,0 +1,87 @@
+id: lago
+name: Lago
+category: Business
+description: Lago billing platform with its API and web UI. Open the app to create the initial organization and API credentials.
+service: proxy
+port: 8080
+expose: true
+image: getlago/lago
+image_tag: v1.57.0
+env:
+  LAGO_URL: { value: '{url}', description: Public URL of Lago, secret: false }
+compose: |
+  services:
+    proxy:
+      image: nginx:1.29.3-alpine
+      command:
+        - /bin/sh
+        - -c
+        - |
+          cat > /tmp/nginx.conf <<'EOF'
+          events {}
+          http {
+            server {
+              listen 8080;
+              client_max_body_size 50m;
+              location ~ ^/api/v {
+                proxy_pass http://lago:3000;
+                proxy_set_header Host $${http_host};
+                proxy_set_header X-Forwarded-For $${proxy_add_x_forwarded_for};
+                proxy_set_header X-Forwarded-Proto $${http_x_forwarded_proto};
+                proxy_set_header X-Forwarded-Host $${http_x_forwarded_host};
+              }
+              location = /api {
+                proxy_pass http://lago:3000/;
+                proxy_set_header Host $${http_host};
+                proxy_set_header X-Forwarded-For $${proxy_add_x_forwarded_for};
+                proxy_set_header X-Forwarded-Proto $${http_x_forwarded_proto};
+                proxy_set_header X-Forwarded-Host $${http_x_forwarded_host};
+              }
+              location /api/ {
+                proxy_pass http://lago:3000/;
+                proxy_set_header Host $${http_host};
+                proxy_set_header X-Forwarded-For $${proxy_add_x_forwarded_for};
+                proxy_set_header X-Forwarded-Proto $${http_x_forwarded_proto};
+                proxy_set_header X-Forwarded-Host $${http_x_forwarded_host};
+              }
+              location /rails/ {
+                proxy_pass http://lago:3000;
+                proxy_set_header Host $${http_host};
+                proxy_set_header X-Forwarded-For $${proxy_add_x_forwarded_for};
+                proxy_set_header X-Forwarded-Proto $${http_x_forwarded_proto};
+                proxy_set_header X-Forwarded-Host $${http_x_forwarded_host};
+              }
+              location = /graphql {
+                proxy_pass http://lago:3000;
+                proxy_set_header Host $${http_host};
+                proxy_set_header X-Forwarded-For $${proxy_add_x_forwarded_for};
+                proxy_set_header X-Forwarded-Proto $${http_x_forwarded_proto};
+                proxy_set_header X-Forwarded-Host $${http_x_forwarded_host};
+              }
+              location / {
+                proxy_pass http://lago:80;
+                proxy_set_header Host $${http_host};
+                proxy_set_header X-Forwarded-For $${proxy_add_x_forwarded_for};
+                proxy_set_header X-Forwarded-Proto $${http_x_forwarded_proto};
+                proxy_set_header X-Forwarded-Host $${http_x_forwarded_host};
+              }
+            }
+          }
+          EOF
+          exec nginx -c /tmp/nginx.conf -g 'daemon off;'
+      depends_on:
+        - lago
+    lago:
+      image: getlago/lago:${IMAGE_TAG}
+      environment:
+        LAGO_FRONT_URL: ${LAGO_URL}
+        LAGO_API_URL: ${LAGO_URL}/api
+        API_URL: ${LAGO_URL}
+        LAGO_PDF_URL: http://pdf:3000
+        LAGO_DISABLE_SSL: "true"
+      volumes:
+        - data:/data
+    pdf:
+      image: ghcr.io/getlago/lago-gotenberg:8.39
+  volumes:
+    data:

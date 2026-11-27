@@ -1,0 +1,30 @@
+id: rclone
+name: rclone
+category: Files
+description: rclone Web GUI and remote-control API with persistent configuration. Sign in with the generated Web GUI credentials, then add storage remotes.
+service: rclone
+port: 5572
+expose: true
+image: rclone/rclone
+image_tag: '1.76'
+env:
+  RCLONE_RC_USER: { description: Web GUI username, generate: true }
+  RCLONE_RC_PASS: { description: Web GUI password, generate: true }
+compose: |
+  services:
+    rclone:
+      image: rclone/rclone:${IMAGE_TAG}
+      command:
+        - rcd
+        - --rc-web-gui
+        - --rc-web-gui-no-open-browser
+        - --rc-addr
+        - :5572
+        - -v
+      environment:
+        RCLONE_RC_USER: ${RCLONE_RC_USER}
+        RCLONE_RC_PASS: ${RCLONE_RC_PASS}
+      volumes:
+        - config:/config/rclone
+  volumes:
+    config:

@@ -1,0 +1,27 @@
+id: firefox
+name: Firefox
+category: Other
+description: Firefox streamed through a web interface. Open it over HTTPS and sign in with the generated basic-auth credentials.
+service: firefox
+port: 3000
+expose: true
+image: lscr.io/linuxserver/firefox
+image_tag: 1.2404.1
+env:
+  CUSTOM_USER: { value: admin, description: Username for the Firefox web interface, secret: false }
+  PASSWORD: { description: Password for the Firefox web interface, generate: true }
+compose: |
+  services:
+    firefox:
+      image: lscr.io/linuxserver/firefox:${IMAGE_TAG}
+      environment:
+        CUSTOM_USER: ${CUSTOM_USER}
+        PASSWORD: ${PASSWORD}
+        PUID: 1000
+        PGID: 1000
+        TZ: UTC
+      volumes:
+        - config:/config
+      shm_size: 1gb
+  volumes:
+    config:

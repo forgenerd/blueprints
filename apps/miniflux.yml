@@ -1,0 +1,51 @@
+id: miniflux
+name: Miniflux
+category: Productivity
+description: Miniflux RSS reader with PostgreSQL. Sign in with the generated admin credentials, then change the password in settings.
+service: miniflux
+port: 8080
+expose: true
+image: miniflux/miniflux
+image_tag: 2.3.5
+env:
+  MINIFLUX_URL: { value: '{url}', description: Public HTTPS URL used for Miniflux links and cookies, secret: false }
+  MINIFLUX_ADMIN_USERNAME: { value: admin, description: Initial Miniflux administrator username, secret: false }
+  MINIFLUX_ADMIN_PASSWORD: { description: Initial Miniflux administrator password, generate: true }
+  MINIFLUX_DB_PASSWORD: { description: Password for Miniflux's PostgreSQL database, generate: true }
+compose: |
+  services:
+    miniflux:
+      image: miniflux/miniflux:${IMAGE_TAG}
+      environment:
+        DATABASE_URL: postgres://miniflux:${MINIFLUX_DB_PASSWORD}@db:5432/miniflux?sslmode=disable
+        RUN_MIGRATIONS: "1"
+        CREATE_ADMIN: "1"
+        ADMIN_USERNAME: ${MINIFLUX_ADMIN_USERNAME}
+        ADMIN_PASSWORD: ${MINIFLUX_ADMIN_PASSWORD}
+        BASE_URL: ${MINIFLUX_URL}
+        TRUSTED_REVERSE_PROXY_NETWORKS: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+      depends_on:
+        db:
+          condition: service_healthy
+      healthcheck:
+        test: ["CMD", "/usr/bin/miniflux", "-healthcheck", "auto"]
+        interval: 30s
+        timeout: 10s
+        retries: 10
+        start_period: 30s
+    db:
+      image: postgres:18-alpine
+      environment:
+        POSTGRES_USER: miniflux
+        POSTGRES_PASSWORD: ${MINIFLUX_DB_PASSWORD}
+        POSTGRES_DB: miniflux
+      volumes:
+        - db:/var/lib/postgresql
+      healthcheck:
+        test: ["CMD", "pg_isready", "-U", "miniflux", "-d", "miniflux"]
+        interval: 10s
+        timeout: 5s
+        retries: 20
+        start_period: 30s
+  volumes:
+    db:

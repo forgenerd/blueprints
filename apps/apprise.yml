@@ -1,0 +1,31 @@
+id: apprise
+name: Apprise
+category: Communication
+description: Apprise notification API and web UI. Sign in with the generated administrator password, then configure a notification target.
+service: apprise
+port: 8000
+expose: true
+image: caronc/apprise
+image_tag: '2.2.0'
+env:
+  APPRISE_USER: { value: admin, description: Administrator username, secret: false }
+  APPRISE_PASSWORD: { description: Administrator password, generate: true }
+  APPRISE_TRUSTED_ORIGINS: { value: '{url}', description: Public origin trusted by the web UI, secret: false }
+compose: |
+  services:
+    apprise:
+      image: caronc/apprise:${IMAGE_TAG}
+      environment:
+        APPRISE_AUTH_REQUIRED: "yes"
+        APPRISE_USER: ${APPRISE_USER}
+        APPRISE_PASSWORD: ${APPRISE_PASSWORD}
+        APPRISE_TRUSTED_ORIGINS: ${APPRISE_TRUSTED_ORIGINS}
+        APPRISE_STATEFUL_MODE: simple
+      volumes:
+        - config:/config
+        - attach:/attach
+        - plugin:/plugin
+  volumes:
+    config:
+    attach:
+    plugin:

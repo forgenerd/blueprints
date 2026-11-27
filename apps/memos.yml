@@ -1,0 +1,23 @@
+id: memos
+name: Memos
+category: Productivity
+description: Memos self-hosted note-taking and knowledge hub using persistent SQLite storage. Open the app and create the first account.
+service: memos
+port: 5230
+expose: true
+image: neosmemo/memos
+image_tag: '26.11'
+env:
+  MEMOS_URL: { value: '{url}', description: Public URL used for Memos links and cookies, secret: false }
+compose: |
+  services:
+    memos:
+      image: neosmemo/memos:${IMAGE_TAG}
+      environment:
+        MEMOS_PORT: "5230"
+        MEMOS_DRIVER: sqlite
+        MEMOS_INSTANCE_URL: ${MEMOS_URL}
+      volumes:
+        - data:/var/opt/memos
+  volumes:
+    data:

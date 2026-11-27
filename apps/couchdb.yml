@@ -1,0 +1,23 @@
+id: couchdb
+name: CouchDB
+category: Databases
+description: Apache CouchDB 3 document database with an admin account and a persistent volume. Other apps connect at <app-name>:5984.
+service: couchdb
+port: 5984
+image: couchdb
+image_tag: '3'
+env:
+  COUCHDB_USER: { value: admin, description: CouchDB admin user, secret: false }
+  COUCHDB_PASSWORD: { description: Password for the CouchDB admin user, generate: true }
+connection: http://${COUCHDB_USER}:${COUCHDB_PASSWORD}@{host}:5984
+compose: |
+  services:
+    couchdb:
+      image: couchdb:${IMAGE_TAG}
+      environment:
+        COUCHDB_USER: ${COUCHDB_USER}
+        COUCHDB_PASSWORD: ${COUCHDB_PASSWORD}
+      volumes:
+        - data:/opt/couchdb/data
+  volumes:
+    data:

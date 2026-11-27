@@ -1,0 +1,27 @@
+id: calibre
+name: Calibre-Web
+category: Media
+description: Calibre-Web browses and serves an existing Calibre library. Sign in with admin / admin123, then set the library path to /books and change the password.
+service: calibre
+port: 8083
+expose: true
+image: lscr.io/linuxserver/calibre-web
+image_tag: 0.6.27
+env:
+  CALIBRE_PUID: { value: '1000', description: User ID used by the container, secret: false }
+  CALIBRE_PGID: { value: '1000', description: Group ID used by the container, secret: false }
+  CALIBRE_TZ: { value: UTC, description: Container timezone, secret: false }
+compose: |
+  services:
+    calibre:
+      image: lscr.io/linuxserver/calibre-web:${IMAGE_TAG}
+      environment:
+        PUID: ${CALIBRE_PUID}
+        PGID: ${CALIBRE_PGID}
+        TZ: ${CALIBRE_TZ}
+      volumes:
+        - config:/config
+        - books:/books
+  volumes:
+    config:
+    books:

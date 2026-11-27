@@ -1,0 +1,27 @@
+id: davos
+name: Davos
+category: Automation
+description: FTP automation tool that scans locations for matching files and downloads them. Open the web UI to add an FTP location and configure a scan.
+service: davos
+port: 8080
+expose: true
+image: lscr.io/linuxserver/davos
+image_tag: 2.2.2
+env:
+  DAVOS_PUID: { value: '1000', description: User ID used by the container, secret: false }
+  DAVOS_PGID: { value: '1000', description: Group ID used by the container, secret: false }
+  DAVOS_TZ: { value: UTC, description: Container timezone, secret: false }
+compose: |
+  services:
+    davos:
+      image: lscr.io/linuxserver/davos:${IMAGE_TAG}
+      environment:
+        PUID: ${DAVOS_PUID}
+        PGID: ${DAVOS_PGID}
+        TZ: ${DAVOS_TZ}
+      volumes:
+        - config:/config
+        - downloads:/download
+  volumes:
+    config:
+    downloads:

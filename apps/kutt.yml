@@ -1,0 +1,33 @@
+id: kutt
+name: Kutt
+category: Websites
+description: Kutt URL shortener with SQLite persistence. Open the app on first start to create the administrator account.
+service: kutt
+port: 3000
+expose: true
+image: kutt/kutt
+image_tag: v3.2.6
+env:
+  KUTT_PUBLIC_URL: { value: '{url}', description: Public URL used for shortened links, secret: false }
+  KUTT_JWT_SECRET: { description: Secret used to sign Kutt sessions, generate: true }
+compose: |
+  services:
+    kutt:
+      image: kutt/kutt:${IMAGE_TAG}
+      command:
+        - sh
+        - -c
+        - >-
+          export DEFAULT_DOMAIN="$$(printf '%s' "$${KUTT_PUBLIC_URL}" | sed -E 's#^[^:]+://##; s#/.*$$##');
+          npm run migrate && exec npm start
+      environment:
+        KUTT_PUBLIC_URL: ${KUTT_PUBLIC_URL}
+        JWT_SECRET: ${KUTT_JWT_SECRET}
+        PORT: "3000"
+        DB_CLIENT: better-sqlite3
+        DB_FILENAME: /var/lib/kutt/data.sqlite
+        TRUST_PROXY: "true"
+      volumes:
+        - data:/var/lib/kutt
+  volumes:
+    data:

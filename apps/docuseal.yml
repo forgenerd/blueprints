@@ -1,0 +1,22 @@
+id: docuseal
+name: DocuSeal
+category: Productivity
+description: DocuSeal document signing and processing. Create the owner account on first visit.
+service: docuseal
+port: 3000
+expose: true
+image: docuseal/docuseal
+image_tag: 3.4.0
+env:
+  DOCUSEAL_SECRET_KEY: { description: Secret key used to protect DocuSeal sessions and data, generate: true }
+compose: |
+  services:
+    docuseal:
+      image: docuseal/docuseal:${IMAGE_TAG}
+      environment:
+        SECRET_KEY_BASE: ${DOCUSEAL_SECRET_KEY}
+        FORCE_SSL: "true"
+      volumes:
+        - data:/data
+  volumes:
+    data:

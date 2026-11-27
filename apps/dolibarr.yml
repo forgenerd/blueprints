@@ -1,0 +1,54 @@
+id: dolibarr
+name: Dolibarr
+category: Business
+description: Dolibarr ERP and CRM with PostgreSQL. Sign in as admin with the generated password on first visit, then change it.
+service: dolibarr
+port: 80
+expose: true
+image: dolibarr/dolibarr
+image_tag: 24.0.4
+env:
+  DOLIBARR_URL: { value: '{url}', description: Public URL of the Dolibarr installation, secret: false }
+  DOLIBARR_DB_PASSWORD: { description: Password for Dolibarr's PostgreSQL user, generate: true }
+  DOLIBARR_ADMIN_LOGIN: { value: admin, description: Initial Dolibarr administrator login, secret: false }
+  DOLIBARR_ADMIN_PASSWORD: { description: Initial Dolibarr administrator password, generate: true }
+  DOLIBARR_INSTANCE_ID: { description: Stable secret identifier used by Dolibarr for encryption, generate: true }
+compose: |
+  services:
+    dolibarr:
+      image: dolibarr/dolibarr:${IMAGE_TAG}
+      environment:
+        DOLI_INSTALL_AUTO: "1"
+        DOLI_DB_TYPE: pgsql
+        DOLI_DB_HOST: db
+        DOLI_DB_HOST_PORT: "5432"
+        DOLI_DB_NAME: dolibarr
+        DOLI_DB_USER: dolibarr
+        DOLI_DB_PASSWORD: ${DOLIBARR_DB_PASSWORD}
+        DOLI_URL_ROOT: ${DOLIBARR_URL}
+        DOLI_ADMIN_LOGIN: ${DOLIBARR_ADMIN_LOGIN}
+        DOLI_ADMIN_PASSWORD: ${DOLIBARR_ADMIN_PASSWORD}
+        DOLI_INSTANCE_UNIQUE_ID: ${DOLIBARR_INSTANCE_ID}
+      volumes:
+        - custom:/var/www/html/custom
+        - documents:/var/www/documents
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: postgres:18-alpine
+      environment:
+        POSTGRES_USER: dolibarr
+        POSTGRES_PASSWORD: ${DOLIBARR_DB_PASSWORD}
+        POSTGRES_DB: dolibarr
+      volumes:
+        - db:/var/lib/postgresql
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U dolibarr -d dolibarr"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    custom:
+    documents:
+    db:

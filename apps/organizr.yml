@@ -1,0 +1,17 @@
+id: organizr
+name: Organizr
+category: Admin tools
+description: Organizr is a PHP dashboard for organizing self-hosted services. Complete the account and service-tab setup in the web UI on first visit.
+service: organizr
+port: 80
+expose: true
+image: ghcr.io/organizr/organizr
+image_tag: 'linux-amd64'
+compose: |
+  services:
+    organizr:
+      image: ghcr.io/organizr/organizr:${IMAGE_TAG}
+      volumes:
+        - config:/config
+  volumes:
+    config:

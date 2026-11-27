@@ -1,0 +1,20 @@
+id: fcaptcha
+name: FCaptcha
+category: Security
+description: Self-hosted CAPTCHA service with browser signals and token verification. Open /demo/ to test it, then integrate the widget and verification secret.
+service: fcaptcha
+port: 3000
+expose: true
+image: ghcr.io/webdecoy/fcaptcha
+image_tag: 1.53.0
+env:
+  FCAPTCHA_SECRET: { description: Secret used to sign CAPTCHA tokens, generate: true }
+  FCAPTCHA_VERIFY_SECRET: { description: Separate secret used by your backend to verify tokens, generate: true }
+compose: |
+  services:
+    fcaptcha:
+      image: ghcr.io/webdecoy/fcaptcha:${IMAGE_TAG}
+      environment:
+        FCAPTCHA_SECRET: ${FCAPTCHA_SECRET}
+        FCAPTCHA_VERIFY_SECRET: ${FCAPTCHA_VERIFY_SECRET}
+        TRUSTED_PROXIES: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16

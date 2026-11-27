@@ -1,0 +1,46 @@
+id: vvveb
+name: Vvveb
+category: Websites
+description: Vvveb is a PHP content management system for websites, blogs and stores. Open the site and complete its first-run installer.
+service: vvveb
+port: 80
+expose: true
+image: vvveb/vvvebcms
+image_tag: php8.6-fpm-alpine
+env:
+  VVVEB_DB_PASSWORD: { description: Password for Vvveb's database user, generate: true }
+  VVVEB_DB_ROOT_PASSWORD: { description: Password for the MariaDB root user, generate: true }
+compose: |
+  services:
+    vvveb:
+      image: vvveb/vvvebcms:${IMAGE_TAG}
+      environment:
+        DB_ENGINE: mysqli
+        DB_HOST: db
+        DB_PORT: "3306"
+        DB_NAME: vvveb
+        DB_USER: vvveb
+        DB_PASSWORD: ${VVVEB_DB_PASSWORD}
+      volumes:
+        - data:/var/www/html
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: mariadb:11.8
+      environment:
+        MARIADB_DATABASE: vvveb
+        MARIADB_USER: vvveb
+        MARIADB_PASSWORD: ${VVVEB_DB_PASSWORD}
+        MARIADB_ROOT_PASSWORD: ${VVVEB_DB_ROOT_PASSWORD}
+      volumes:
+        - db:/var/lib/mysql
+      healthcheck:
+        test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+        interval: 5s
+        timeout: 3s
+        retries: 30
+        start_period: 20s
+  volumes:
+    data:
+    db:

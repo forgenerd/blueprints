@@ -1,0 +1,23 @@
+id: linkding
+name: linkding
+category: Productivity
+description: Minimal self-hosted bookmark manager with SQLite storage. The generated superuser credentials are available immediately after deployment.
+service: linkding
+port: 9090
+expose: true
+image: sissbruecker/linkding
+image_tag: '1.47.0'
+env:
+  LD_SUPERUSER_NAME: { value: admin, description: Initial superuser name, secret: false }
+  LD_SUPERUSER_PASSWORD: { description: Initial superuser password, generate: true }
+compose: |
+  services:
+    linkding:
+      image: sissbruecker/linkding:${IMAGE_TAG}
+      environment:
+        LD_SUPERUSER_NAME: ${LD_SUPERUSER_NAME}
+        LD_SUPERUSER_PASSWORD: ${LD_SUPERUSER_PASSWORD}
+      volumes:
+        - data:/etc/linkding/data
+  volumes:
+    data:

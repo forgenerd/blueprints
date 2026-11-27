@@ -1,0 +1,48 @@
+id: humhub
+name: HumHub
+category: Communication
+description: HumHub social network with MariaDB. Open the app on first visit and follow the installer to create the administrator account.
+service: humhub
+port: 80
+expose: true
+image: humhub/humhub
+image_tag: '1.19.5'
+env:
+  HUMHUB_URL: { value: '{url}', description: Public HTTPS URL of HumHub, secret: false }
+  HUMHUB_DB_PASSWORD: { description: Password for HumHub's database user, generate: true }
+  HUMHUB_DB_ROOT_PASSWORD: { description: Password for the MariaDB root account, generate: true }
+compose: |
+  services:
+    humhub:
+      image: humhub/humhub:${IMAGE_TAG}
+      environment:
+        SERVER_NAME: ":80"
+        HUMHUB_FIXED_SETTINGS__BASE__BASE_URL: ${HUMHUB_URL}
+        HUMHUB_CONFIG__COMPONENTS__DB__DSN: mysql:host=db;dbname=humhub
+        HUMHUB_CONFIG__COMPONENTS__DB__USERNAME: humhub
+        HUMHUB_CONFIG__COMPONENTS__DB__PASSWORD: ${HUMHUB_DB_PASSWORD}
+        HUMHUB_WEB_CONFIG__COMPONENTS__REQUEST__TRUSTED_HOSTS: '["10.0.0.0/8","172.16.0.0/12","192.168.0.0/16"]'
+      volumes:
+        - data:/data
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: mariadb:11.8
+      command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+      environment:
+        MARIADB_DATABASE: humhub
+        MARIADB_USER: humhub
+        MARIADB_PASSWORD: ${HUMHUB_DB_PASSWORD}
+        MARIADB_ROOT_PASSWORD: ${HUMHUB_DB_ROOT_PASSWORD}
+      volumes:
+        - db:/var/lib/mysql
+      healthcheck:
+        test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+        interval: 5s
+        timeout: 3s
+        retries: 30
+        start_period: 20s
+  volumes:
+    data:
+    db:

@@ -1,0 +1,81 @@
+id: maybe-finance
+name: Maybe Finance
+category: Business
+description: Maybe personal finance management with PostgreSQL and Redis-compatible caching. Open the app and create the first account on the registration screen.
+service: web
+port: 3000
+expose: true
+image: ghcr.io/maybe-finance/maybe
+image_tag: '0.5.0'
+env:
+  MAYBE_SECRET_KEY_BASE: { description: Rails secret used to encrypt Maybe sessions and credentials, generate: true }
+  MAYBE_DB_PASSWORD: { description: Password for Maybe's PostgreSQL database, generate: true }
+compose: |
+  services:
+    web:
+      image: ghcr.io/maybe-finance/maybe:${IMAGE_TAG}
+      environment:
+        SECRET_KEY_BASE: ${MAYBE_SECRET_KEY_BASE}
+        SELF_HOSTED: "true"
+        RAILS_FORCE_SSL: "false"
+        RAILS_ASSUME_SSL: "true"
+        DB_HOST: db
+        DB_PORT: "5432"
+        POSTGRES_USER: maybe
+        POSTGRES_PASSWORD: ${MAYBE_DB_PASSWORD}
+        POSTGRES_DB: maybe
+        REDIS_URL: redis://cache:6379/1
+      volumes:
+        - storage:/rails/storage
+      depends_on:
+        db:
+          condition: service_healthy
+        cache:
+          condition: service_healthy
+    worker:
+      image: ghcr.io/maybe-finance/maybe:${IMAGE_TAG}
+      command: ["bundle", "exec", "sidekiq"]
+      environment:
+        SECRET_KEY_BASE: ${MAYBE_SECRET_KEY_BASE}
+        SELF_HOSTED: "true"
+        RAILS_FORCE_SSL: "false"
+        RAILS_ASSUME_SSL: "true"
+        DB_HOST: db
+        DB_PORT: "5432"
+        POSTGRES_USER: maybe
+        POSTGRES_PASSWORD: ${MAYBE_DB_PASSWORD}
+        POSTGRES_DB: maybe
+        REDIS_URL: redis://cache:6379/1
+      volumes:
+        - storage:/rails/storage
+      depends_on:
+        db:
+          condition: service_healthy
+        cache:
+          condition: service_healthy
+    db:
+      image: postgres:18-alpine
+      environment:
+        POSTGRES_USER: maybe
+        POSTGRES_PASSWORD: ${MAYBE_DB_PASSWORD}
+        POSTGRES_DB: maybe
+      volumes:
+        - db:/var/lib/postgresql
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U maybe -d maybe"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+    cache:
+      image: valkey/valkey:9-alpine
+      volumes:
+        - cache:/data
+      healthcheck:
+        test: ["CMD", "valkey-cli", "ping"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    storage:
+    db:
+    cache:

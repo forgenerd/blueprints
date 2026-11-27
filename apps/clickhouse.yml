@@ -1,0 +1,36 @@
+id: clickhouse
+name: ClickHouse
+category: Databases
+description: ClickHouse 25.8 LTS, a column store for analytics, with a persistent volume. Other apps connect over HTTP at <app-name>:8123 or natively at <app-name>:9000.
+service: clickhouse
+port: 8123
+image: clickhouse/clickhouse-server
+image_tag: '25.8'
+env:
+  CLICKHOUSE_USER: { value: app, description: ClickHouse user, secret: false }
+  CLICKHOUSE_DB: { value: app, description: Database created on first start, secret: false }
+  CLICKHOUSE_PASSWORD: { description: Password for the ClickHouse user, generate: true }
+connection: http://${CLICKHOUSE_USER}:${CLICKHOUSE_PASSWORD}@{host}:8123/?database=${CLICKHOUSE_DB}
+compose: |
+  services:
+    clickhouse:
+      image: clickhouse/clickhouse-server:${IMAGE_TAG}
+      environment:
+        CLICKHOUSE_USER: ${CLICKHOUSE_USER}
+        CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
+        CLICKHOUSE_DB: ${CLICKHOUSE_DB}
+        CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+      ulimits:
+        nofile:
+          soft: 262144
+          hard: 262144
+      volumes:
+        - data:/var/lib/clickhouse
+      healthcheck:
+        test: ["CMD-SHELL", "clickhouse-client --user \"$${CLICKHOUSE_USER}\" --password \"$${CLICKHOUSE_PASSWORD}\" --query 'SELECT 1'"]
+        interval: 5s
+        timeout: 5s
+        retries: 30
+        start_period: 10s
+  volumes:
+    data:

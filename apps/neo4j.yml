@@ -1,0 +1,23 @@
+id: neo4j
+name: Neo4j
+category: Databases
+description: Neo4j graph database with persistent data and logs. Connect clients with the generated neo4j password, then use the Browser at port 7474 internally.
+service: neo4j
+port: 7474
+image: neo4j
+image_tag: '5.26.34'
+env:
+  NEO4J_PASSWORD: { description: Password for the Neo4j user, generate: true }
+connection: neo4j://neo4j:${NEO4J_PASSWORD}@{host}:7687
+compose: |
+  services:
+    neo4j:
+      image: neo4j:${IMAGE_TAG}
+      environment:
+        NEO4J_AUTH: neo4j/${NEO4J_PASSWORD}
+      volumes:
+        - data:/data
+        - logs:/logs
+  volumes:
+    data:
+    logs:

@@ -1,0 +1,57 @@
+id: rocketchat
+name: Rocket.Chat
+category: Communication
+description: Rocket.Chat 9 team chat with MongoDB. Complete the setup wizard on first visit to create the first administrator account.
+service: rocketchat
+port: 3000
+expose: true
+image: rocketchat/rocket.chat
+image_tag: 9.0.0
+env:
+  ROOT_URL: { value: '{url}', description: Public URL of the Rocket.Chat workspace, secret: false }
+  MONGO_ROOT_PASSWORD: { description: Password for Rocket.Chat's internal MongoDB account, generate: true }
+  MONGO_REPLICA_KEY: { description: Key used for authentication between MongoDB replica set members, generate: true }
+compose: |
+  services:
+    rocketchat:
+      image: rocketchat/rocket.chat:${IMAGE_TAG}
+      environment:
+        ROOT_URL: ${ROOT_URL}
+        PORT: "3000"
+        MONGO_URL: mongodb://root:${MONGO_ROOT_PASSWORD}@mongo:27017/rocketchat?authSource=admin&replicaSet=rs0
+        HTTP_FORWARDED_COUNT: "1"
+      volumes:
+        - uploads:/app/uploads
+      depends_on:
+        mongo:
+          condition: service_healthy
+    mongo:
+      image: mongo:8.0.38
+      entrypoint:
+        - /bin/bash
+        - -c
+        - |
+          printf '%s' "$${MONGO_REPLICA_KEY}" > /data/configdb/keyfile
+          chmod 400 /data/configdb/keyfile
+          chown mongodb:mongodb /data/configdb/keyfile
+          exec /usr/local/bin/docker-entrypoint.sh "$${@}"
+        - --
+      command: ["mongod", "--bind_ip_all", "--replSet", "rs0", "--auth", "--keyFile", "/data/configdb/keyfile"]
+      environment:
+        MONGO_INITDB_ROOT_USERNAME: root
+        MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+        MONGO_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+        MONGO_REPLICA_KEY: ${MONGO_REPLICA_KEY}
+      volumes:
+        - mongo-data:/data/db
+        - mongo-config:/data/configdb
+      healthcheck:
+        test: ["CMD-SHELL", "mongosh --quiet --host 127.0.0.1 -u root -p \"$${MONGO_ROOT_PASSWORD}\" --authenticationDatabase admin --eval 'try { rs.status(); } catch (e) { rs.initiate({ _id: \"rs0\", members: [{ _id: 0, host: \"mongo:27017\" }] }); }'"]
+        interval: 5s
+        timeout: 5s
+        retries: 30
+        start_period: 20s
+  volumes:
+    uploads:
+    mongo-data:
+    mongo-config:

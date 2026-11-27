@@ -1,0 +1,21 @@
+id: beszel
+name: Beszel
+category: Monitoring
+description: Beszel is a lightweight monitoring hub with history, alerts and agent support. Open it on first visit and create the administrator account, then install agents on monitored servers.
+service: beszel
+port: 8090
+expose: true
+image: henrygd/beszel
+image_tag: '0.21.2'
+env:
+  BESZEL_URL: { value: '{url}', description: Public URL used for notification links and agent configuration, secret: false }
+compose: |
+  services:
+    beszel:
+      image: henrygd/beszel:${IMAGE_TAG}
+      environment:
+        APP_URL: ${BESZEL_URL}
+      volumes:
+        - data:/beszel_data
+  volumes:
+    data:

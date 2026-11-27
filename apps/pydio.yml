@@ -1,0 +1,65 @@
+id: pydio
+name: Pydio Cells
+category: Files
+description: Pydio Cells file workspace with MariaDB. Sign in as admin using the generated password after the first start.
+service: pydio
+port: 8080
+expose: true
+image: pydio/cells
+image_tag: 5.1.1
+env:
+  PYDIO_URL: { value: '{url}', description: Public URL of Pydio Cells, secret: false }
+  PYDIO_ADMIN_PASSWORD: { description: Password for the initial Pydio administrator, generate: true }
+  PYDIO_DB_PASSWORD: { description: Password for Pydio's MariaDB user, generate: true }
+  PYDIO_DB_ROOT_PASSWORD: { description: Password for the MariaDB root account, generate: true }
+compose: |
+  services:
+    pydio:
+      image: pydio/cells:${IMAGE_TAG}
+      entrypoint:
+        - /bin/sh
+        - -c
+        - |
+          if [ ! -f /var/cells/pydio.json ]; then
+            printf '%s\n' \
+              'frontendlogin: admin' \
+              "frontendpassword: $${PYDIO_ADMIN_PASSWORD}" \
+              'dbconnectiontype: tcp' \
+              'dbtcphostname: db' \
+              'dbtcpport: 3306' \
+              'dbtcpname: cells' \
+              'dbtcpuser: pydio' \
+              "dbtcppassword: $${PYDIO_DB_PASSWORD}" > /pydio/config/install.yml
+          fi
+          exec /sbin/tini -- docker-entrypoint.sh cells start
+      environment:
+        CELLS_INSTALL_YAML: /pydio/config/install.yml
+        CELLS_BIND: 0.0.0.0:8080
+        CELLS_EXTERNAL: ${PYDIO_URL}
+        CELLS_NO_TLS: "1"
+        PYDIO_ADMIN_PASSWORD: ${PYDIO_ADMIN_PASSWORD}
+        PYDIO_DB_PASSWORD: ${PYDIO_DB_PASSWORD}
+      volumes:
+        - data:/var/cells
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: mariadb:11.8
+      command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+      environment:
+        MARIADB_DATABASE: cells
+        MARIADB_USER: pydio
+        MARIADB_PASSWORD: ${PYDIO_DB_PASSWORD}
+        MARIADB_ROOT_PASSWORD: ${PYDIO_DB_ROOT_PASSWORD}
+      volumes:
+        - db:/var/lib/mysql
+      healthcheck:
+        test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+        interval: 5s
+        timeout: 3s
+        retries: 30
+        start_period: 20s
+  volumes:
+    data:
+    db:

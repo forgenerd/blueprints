@@ -1,0 +1,16 @@
+id: phpmyadmin
+name: phpMyAdmin
+category: Admin tools
+description: phpMyAdmin for managing MySQL and MariaDB. Sign in with a database's app name as the server and its credentials.
+service: phpmyadmin
+port: 80
+expose: true
+image: phpmyadmin
+image_tag: '5'
+compose: |
+  services:
+    phpmyadmin:
+      image: phpmyadmin:${IMAGE_TAG}
+      environment:
+        PMA_ARBITRARY: "1"
+        UPLOAD_LIMIT: 64M

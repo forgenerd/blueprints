@@ -1,0 +1,24 @@
+id: archivebox
+name: ArchiveBox
+category: Files
+description: ArchiveBox saves web pages and media for local browsing. Open /admin on first visit and create the initial administrator account.
+service: archivebox
+port: 8000
+expose: true
+image: archivebox/archivebox
+image_tag: '0.7.4'
+compose: |
+  services:
+    archivebox:
+      image: archivebox/archivebox:${IMAGE_TAG}
+      command: ["server", "--quick-init", "0.0.0.0:8000"]
+      environment:
+        ALLOWED_HOSTS: '*'
+      volumes:
+        - data:/data
+        - browsers:/browsers
+        - tmp:/tmp/archivebox
+  volumes:
+    data:
+    browsers:
+    tmp:

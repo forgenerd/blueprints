@@ -1,0 +1,17 @@
+id: owncast
+name: Owncast
+category: Media
+description: Owncast self-hosted live video and web chat server. Open /admin on first visit to set the admin password and stream key, but RTMP ingest needs a separate public port.
+service: owncast
+port: 8080
+expose: true
+image: owncast/owncast
+image_tag: '0.3.0'
+compose: |
+  services:
+    owncast:
+      image: owncast/owncast:${IMAGE_TAG}
+      volumes:
+        - data:/app/data
+  volumes:
+    data:

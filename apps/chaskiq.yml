@@ -1,0 +1,96 @@
+id: chaskiq
+name: Chaskiq
+category: Communication
+description: Customer messaging and support platform with PostgreSQL and Valkey. Use the configured admin email and password to sign in after the first start.
+service: web
+port: 3000
+expose: true
+image: chaskiq/chaskiq
+image_tag: '8ddcac9'
+env:
+  CHASKIQ_URL: { value: '{url}', description: Public URL of Chaskiq, secret: false }
+  CHASKIQ_ADMIN_EMAIL: { description: Initial administrator email, secret: false }
+  CHASKIQ_ADMIN_PASSWORD: { description: Initial administrator password, generate: true }
+  CHASKIQ_SECRET_KEY_BASE: { description: Secret used to sign application data, generate: true }
+  CHASKIQ_DB_PASSWORD: { description: Password for Chaskiq's PostgreSQL database, generate: true }
+  CHASKIQ_REDIS_PASSWORD: { description: Password for Chaskiq's Valkey service, generate: true }
+compose: |
+  services:
+    web:
+      image: chaskiq/chaskiq:${IMAGE_TAG}
+      entrypoint:
+        - /bin/sh
+        - -c
+        - |
+          export WS="wss://$${CHASKIQ_URL#*://}/cable"
+          bundle exec rails db:setup; bundle exec rails admin_generator
+          exec bundle exec rails s -b 0.0.0.0 -p 3000
+      environment:
+        CHASKIQ_URL: ${CHASKIQ_URL}
+        HOST: ${CHASKIQ_URL}
+        ASSET_HOST: ${CHASKIQ_URL}
+        RAILS_ENV: production
+        RAILS_LOG_TO_STDOUT: "true"
+        RAILS_SERVE_STATIC_FILES: "true"
+        SECRET_KEY_BASE: ${CHASKIQ_SECRET_KEY_BASE}
+        ADMIN_EMAIL: ${CHASKIQ_ADMIN_EMAIL}
+        ADMIN_PASSWORD: ${CHASKIQ_ADMIN_PASSWORD}
+        ACTIVE_STORAGE_SERVICE: local
+        LOCAL_STORAGE_PATH: /usr/src/app/storage
+        DATABASE_URL: postgres://chaskiq:${CHASKIQ_DB_PASSWORD}@db:5432/chaskiq
+        REDIS_URL: redis://default:${CHASKIQ_REDIS_PASSWORD}@redis:6379
+      volumes:
+        - storage:/usr/src/app/storage
+      depends_on:
+        db:
+          condition: service_healthy
+        redis:
+          condition: service_healthy
+    worker:
+      image: chaskiq/chaskiq:${IMAGE_TAG}
+      command: ["bundle", "exec", "sidekiq", "-C", "config/sidekiq.yml"]
+      environment:
+        HOST: ${CHASKIQ_URL}
+        RAILS_ENV: production
+        RAILS_LOG_TO_STDOUT: "true"
+        SECRET_KEY_BASE: ${CHASKIQ_SECRET_KEY_BASE}
+        ACTIVE_STORAGE_SERVICE: local
+        LOCAL_STORAGE_PATH: /usr/src/app/storage
+        DATABASE_URL: postgres://chaskiq:${CHASKIQ_DB_PASSWORD}@db:5432/chaskiq
+        REDIS_URL: redis://default:${CHASKIQ_REDIS_PASSWORD}@redis:6379
+      volumes:
+        - storage:/usr/src/app/storage
+      depends_on:
+        db:
+          condition: service_healthy
+        redis:
+          condition: service_healthy
+    db:
+      image: postgres:18-alpine
+      environment:
+        POSTGRES_USER: chaskiq
+        POSTGRES_PASSWORD: ${CHASKIQ_DB_PASSWORD}
+        POSTGRES_DB: chaskiq
+      volumes:
+        - db:/var/lib/postgresql
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U chaskiq -d chaskiq"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+    redis:
+      image: valkey/valkey:9-alpine
+      command: ["valkey-server", "--requirepass", "${CHASKIQ_REDIS_PASSWORD}"]
+      volumes:
+        - redis:/data
+      healthcheck:
+        test: ["CMD-SHELL", "valkey-cli -a \"$${CHASKIQ_REDIS_PASSWORD}\" ping"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+      environment:
+        CHASKIQ_REDIS_PASSWORD: ${CHASKIQ_REDIS_PASSWORD}
+  volumes:
+    storage:
+    db:
+    redis:

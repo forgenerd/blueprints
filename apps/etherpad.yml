@@ -1,0 +1,50 @@
+id: etherpad
+name: Etherpad
+category: Productivity
+description: Real-time collaborative editor with PostgreSQL. Set the generated admin password, then create pads from the home page.
+service: etherpad
+port: 9001
+expose: true
+image: etherpad/etherpad
+image_tag: 3.3.22
+env:
+  ETHERPAD_URL: { value: '{url}', description: Public URL used for generated links, secret: false }
+  ETHERPAD_DB_PASSWORD: { description: Password for Etherpad's PostgreSQL user, generate: true }
+  ETHERPAD_ADMIN_PASSWORD: { description: Password for the Etherpad admin account, generate: true }
+compose: |
+  services:
+    etherpad:
+      image: etherpad/etherpad:${IMAGE_TAG}
+      environment:
+        NODE_ENV: production
+        PUBLIC_URL: ${ETHERPAD_URL}
+        DB_TYPE: postgres
+        DB_HOST: db
+        DB_PORT: "5432"
+        DB_NAME: etherpad
+        DB_USER: etherpad
+        DB_PASS: ${ETHERPAD_DB_PASSWORD}
+        ADMIN_PASSWORD: ${ETHERPAD_ADMIN_PASSWORD}
+        DEFAULT_PAD_TEXT: Welcome to Etherpad!
+        TRUST_PROXY: "true"
+      volumes:
+        - data:/opt/etherpad-lite/var
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: postgres:18-alpine
+      environment:
+        POSTGRES_USER: etherpad
+        POSTGRES_PASSWORD: ${ETHERPAD_DB_PASSWORD}
+        POSTGRES_DB: etherpad
+      volumes:
+        - db:/var/lib/postgresql
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U etherpad -d etherpad"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    data:
+    db:

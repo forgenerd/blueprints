@@ -1,0 +1,63 @@
+id: evolution-api
+name: Evolution API
+category: Communication
+description: WhatsApp messaging API with PostgreSQL and Valkey. Use the generated API key in requests before creating your first instance.
+service: evolution-api
+port: 8080
+expose: true
+image: evoapicloud/evolution-api
+image_tag: v2.3.8
+env:
+  EVOLUTION_URL: { value: '{url}', description: Public URL used for webhooks and instance links, secret: false }
+  EVOLUTION_DB_PASSWORD: { description: Password for Evolution API's PostgreSQL user, generate: true }
+  EVOLUTION_API_KEY: { description: API key required for authenticated requests, generate: true }
+compose: |
+  services:
+    evolution-api:
+      image: evoapicloud/evolution-api:${IMAGE_TAG}
+      environment:
+        SERVER_TYPE: http
+        SERVER_PORT: "8080"
+        SERVER_URL: ${EVOLUTION_URL}
+        DATABASE_PROVIDER: postgresql
+        DATABASE_CONNECTION_URI: postgresql://evolution:${EVOLUTION_DB_PASSWORD}@db:5432/evolution?schema=evolution_api
+        DATABASE_CONNECTION_CLIENT_NAME: evolution-api
+        DATABASE_SAVE_DATA_INSTANCE: "true"
+        CACHE_REDIS_ENABLED: "true"
+        CACHE_REDIS_URI: redis://cache:6379/6
+        CACHE_REDIS_PREFIX_KEY: evolution-api
+        CACHE_REDIS_SAVE_INSTANCES: "false"
+        AUTHENTICATION_API_KEY: ${EVOLUTION_API_KEY}
+      volumes:
+        - instances:/evolution/instances
+      depends_on:
+        db:
+          condition: service_healthy
+        cache:
+          condition: service_healthy
+    db:
+      image: postgres:18-alpine
+      environment:
+        POSTGRES_USER: evolution
+        POSTGRES_PASSWORD: ${EVOLUTION_DB_PASSWORD}
+        POSTGRES_DB: evolution
+      volumes:
+        - db:/var/lib/postgresql
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U evolution -d evolution"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+    cache:
+      image: valkey/valkey:9-alpine
+      volumes:
+        - cache:/data
+      healthcheck:
+        test: ["CMD", "valkey-cli", "ping"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    instances:
+    db:
+    cache:

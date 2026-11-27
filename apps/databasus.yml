@@ -1,0 +1,22 @@
+id: databasus
+name: Databasus
+category: Admin tools
+description: Web UI for backing up PostgreSQL, MySQL and MongoDB. Create an administrator on first visit and save the generated master key.
+service: databasus
+port: 4005
+expose: true
+image: databasus/databasus
+image_tag: v3.73.1
+compose: |
+  services:
+    databasus:
+      image: databasus/databasus:${IMAGE_TAG}
+      volumes:
+        - data:/databasus-data
+      healthcheck:
+        test: ["CMD", "databasus", "healthcheck"]
+        interval: 10s
+        timeout: 5s
+        retries: 12
+  volumes:
+    data:

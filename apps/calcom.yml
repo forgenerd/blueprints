@@ -1,0 +1,57 @@
+id: calcom
+name: Cal.com
+category: Productivity
+description: Cal.com scheduling platform with PostgreSQL and Valkey. Open it on first visit and complete the setup wizard to create the first user.
+service: calcom
+port: 3000
+expose: true
+image: calcom/cal.com
+image_tag: v6.2.0
+env:
+  CALCOM_URL: { value: '{url}', description: Public URL of Cal.com, secret: false }
+  CALCOM_DB_PASSWORD: { description: Password for Cal.com's PostgreSQL user, generate: true }
+  CALCOM_NEXTAUTH_SECRET: { description: Secret used to protect Cal.com sessions, generate: true }
+  CALCOM_ENCRYPTION_KEY: { description: Key used to encrypt Cal.com credentials, generate: true }
+compose: |
+  services:
+    calcom:
+      image: calcom/cal.com:${IMAGE_TAG}
+      environment:
+        DATABASE_URL: postgresql://calcom:${CALCOM_DB_PASSWORD}@db:5432/calendso
+        DATABASE_DIRECT_URL: postgresql://calcom:${CALCOM_DB_PASSWORD}@db:5432/calendso
+        NEXT_PUBLIC_WEBAPP_URL: ${CALCOM_URL}
+        NEXTAUTH_URL: ${CALCOM_URL}
+        NEXTAUTH_SECRET: ${CALCOM_NEXTAUTH_SECRET}
+        CALENDSO_ENCRYPTION_KEY: ${CALCOM_ENCRYPTION_KEY}
+        REDIS_URL: redis://cache:6379
+        CALCOM_TELEMETRY_DISABLED: "1"
+      depends_on:
+        db:
+          condition: service_healthy
+        cache:
+          condition: service_healthy
+    db:
+      image: postgres:18-alpine
+      environment:
+        POSTGRES_USER: calcom
+        POSTGRES_PASSWORD: ${CALCOM_DB_PASSWORD}
+        POSTGRES_DB: calendso
+      volumes:
+        - db:/var/lib/postgresql
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U calcom -d calendso"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+    cache:
+      image: valkey/valkey:9-alpine
+      volumes:
+        - cache:/data
+      healthcheck:
+        test: ["CMD", "valkey-cli", "ping"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    db:
+    cache:

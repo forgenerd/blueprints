@@ -1,0 +1,23 @@
+id: arangodb
+name: ArangoDB
+category: Databases
+description: ArangoDB 3.12 multi-model database with persistent data and apps volumes. Connect other apps at <app-name>:8529 with the generated root password.
+service: arangodb
+port: 8529
+image: arangodb
+image_tag: '3.12.14'
+env:
+  ARANGODB_ROOT_PASSWORD: { description: Password for the ArangoDB root account, generate: true }
+connection: http://root:${ARANGODB_ROOT_PASSWORD}@{host}:8529
+compose: |
+  services:
+    arangodb:
+      image: arangodb:${IMAGE_TAG}
+      environment:
+        ARANGO_ROOT_PASSWORD: ${ARANGODB_ROOT_PASSWORD}
+      volumes:
+        - data:/var/lib/arangodb
+        - apps:/var/lib/arangodb-apps
+  volumes:
+    data:
+    apps:

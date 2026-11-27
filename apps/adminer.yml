@@ -1,0 +1,17 @@
+id: adminer
+name: Adminer
+category: Admin tools
+description: Adminer, a single-page manager for PostgreSQL, MySQL, MariaDB and SQLite. Sign in with a database's app name and credentials.
+service: adminer
+port: 8080
+expose: true
+image: adminer
+image_tag: '5'
+env:
+  ADMINER_DEFAULT_SERVER: { value: db, description: App name of the database shown on the sign-in page, secret: false }
+compose: |
+  services:
+    adminer:
+      image: adminer:${IMAGE_TAG}
+      environment:
+        ADMINER_DEFAULT_SERVER: ${ADMINER_DEFAULT_SERVER}

@@ -1,0 +1,34 @@
+id: libredb-studio
+name: LibreDB Studio
+category: Development
+description: Browser-based SQL IDE with persistent SQLite storage. Sign in with the generated administrator credentials shown after deployment.
+service: libredb-studio
+port: 3000
+expose: true
+image: ghcr.io/libredb/libredb-studio
+image_tag: '1.3.0'
+env:
+  ADMIN_EMAIL: { value: admin@libredb.org, description: Administrator email address, secret: false }
+  ADMIN_PASSWORD: { description: Administrator password, generate: true }
+  JWT_SECRET: { description: Secret used to sign sessions, generate: true }
+  AUTH_BOOTSTRAP: { value: 'off', description: Require the configured administrator credentials, secret: false }
+  STORAGE_PROVIDER: { value: sqlite, description: Store connections and settings in SQLite, secret: false }
+  STORAGE_SQLITE_PATH: { value: /app/data/libredb-storage.db, description: Persistent SQLite storage path, secret: false }
+  TRUSTED_PROXY_HOPS: { value: '1', description: Number of trusted reverse proxy hops, secret: false }
+compose: |
+  services:
+    libredb-studio:
+      image: ghcr.io/libredb/libredb-studio:${IMAGE_TAG}
+      environment:
+        ADMIN_EMAIL: ${ADMIN_EMAIL}
+        ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+        JWT_SECRET: ${JWT_SECRET}
+        AUTH_BOOTSTRAP: ${AUTH_BOOTSTRAP}
+        STORAGE_PROVIDER: ${STORAGE_PROVIDER}
+        STORAGE_SQLITE_PATH: ${STORAGE_SQLITE_PATH}
+        TRUSTED_PROXY_HOPS: ${TRUSTED_PROXY_HOPS}
+        HOSTNAME: 0.0.0.0
+      volumes:
+        - data:/app/data
+  volumes:
+    data:

@@ -1,0 +1,48 @@
+id: orangehrm
+name: OrangeHRM
+category: Business
+description: OrangeHRM Open Source human resources management with its own MariaDB. Sign in with the configured administrator account after the first start.
+service: orangehrm
+port: 80
+expose: true
+image: orangehrm/orangehrm
+image_tag: '5.9.1'
+env:
+  ORANGEHRM_ADMIN_USERNAME: { value: admin, description: Initial OrangeHRM administrator username, secret: false }
+  ORANGEHRM_ADMIN_PASSWORD: { description: Initial OrangeHRM administrator password, generate: true }
+  ORANGEHRM_DB_PASSWORD: { description: Password for the OrangeHRM database user, generate: true }
+  ORANGEHRM_DB_ROOT_PASSWORD: { description: Password for the MariaDB root user, generate: true }
+compose: |
+  services:
+    orangehrm:
+      image: orangehrm/orangehrm:${IMAGE_TAG}
+      environment:
+        ORANGEHRM_USERNAME: ${ORANGEHRM_ADMIN_USERNAME}
+        ORANGEHRM_PASSWORD: ${ORANGEHRM_ADMIN_PASSWORD}
+        MARIADB_HOST: db
+        ORANGEHRM_DATABASE_NAME: orangehrm
+        ORANGEHRM_DATABASE_USER: orangehrm
+        ORANGEHRM_DATABASE_PASSWORD: ${ORANGEHRM_DB_PASSWORD}
+      volumes:
+        - data:/orangehrm
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: mariadb:11.8
+      environment:
+        MYSQL_ROOT_PASSWORD: ${ORANGEHRM_DB_ROOT_PASSWORD}
+        MYSQL_DATABASE: orangehrm
+        MYSQL_USER: orangehrm
+        MYSQL_PASSWORD: ${ORANGEHRM_DB_PASSWORD}
+      volumes:
+        - db:/var/lib/mysql
+      healthcheck:
+        test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+        interval: 5s
+        timeout: 3s
+        retries: 30
+        start_period: 20s
+  volumes:
+    data:
+    db:

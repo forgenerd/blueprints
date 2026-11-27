@@ -1,0 +1,48 @@
+id: karakeep
+name: Karakeep
+category: Productivity
+description: Karakeep bookmark manager with archiving, screenshots, AI tagging, and search. Create the first account on the sign-in page; AI providers are optional.
+service: karakeep
+port: 3000
+expose: true
+image: ghcr.io/karakeep-app/karakeep
+image_tag: 0.35.0
+env:
+  KARAKEEP_URL: { value: '{url}', description: Public HTTPS URL used for sign-in links and cookies, secret: false }
+  KARAKEEP_NEXTAUTH_SECRET: { description: Secret for Karakeep authentication sessions, generate: true }
+  KARAKEEP_MEILI_MASTER_KEY: { description: Master key shared with Meilisearch, generate: true }
+compose: |
+  services:
+    karakeep:
+      image: ghcr.io/karakeep-app/karakeep:${IMAGE_TAG}
+      environment:
+        DATA_DIR: /data
+        NEXTAUTH_URL: ${KARAKEEP_URL}
+        NEXTAUTH_SECRET: ${KARAKEEP_NEXTAUTH_SECRET}
+        MEILI_ADDR: http://meilisearch:7700
+        MEILI_MASTER_KEY: ${KARAKEEP_MEILI_MASTER_KEY}
+        BROWSER_WEB_URL: http://chrome:9222
+      volumes:
+        - data:/data
+      depends_on:
+        - chrome
+        - meilisearch
+    chrome:
+      image: ghcr.io/karakeep-app/karakeep-chrome:158.0.8127.88-r1
+      init: true
+      command:
+        - --disable-gpu
+        - --disable-dev-shm-usage
+        - --hide-scrollbars
+        - --disable-blink-features=AutomationControlled
+        - --window-size=1440,900
+    meilisearch:
+      image: getmeili/meilisearch:v1.55.0
+      environment:
+        MEILI_MASTER_KEY: ${KARAKEEP_MEILI_MASTER_KEY}
+        MEILI_NO_ANALYTICS: "true"
+      volumes:
+        - meilisearch:/meili_data
+  volumes:
+    data:
+    meilisearch:

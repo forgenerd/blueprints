@@ -1,0 +1,50 @@
+id: mattermost
+name: Mattermost
+category: Communication
+description: Mattermost collaboration and chat server with PostgreSQL. Complete the setup wizard on first visit and create the initial administrator account.
+service: mattermost
+port: 8065
+expose: true
+image: mattermost/mattermost-enterprise-edition
+image_tag: 11.11.5
+env:
+  MATTERMOST_URL: { value: '{url}', description: Public HTTPS URL of Mattermost, secret: false }
+  MATTERMOST_DB_PASSWORD: { description: Password for Mattermost's PostgreSQL database, generate: true }
+compose: |
+  services:
+    mattermost:
+      image: mattermost/mattermost-enterprise-edition:${IMAGE_TAG}
+      environment:
+        MM_SQLSETTINGS_DRIVERNAME: postgres
+        MM_SQLSETTINGS_DATASOURCE: "postgres://mmuser:${MATTERMOST_DB_PASSWORD}@db:5432/mattermost?sslmode=disable&connect_timeout=10"
+        MM_SERVICESETTINGS_SITEURL: ${MATTERMOST_URL}
+      volumes:
+        - config:/mattermost/config
+        - data:/mattermost/data
+        - logs:/mattermost/logs
+        - plugins:/mattermost/plugins
+        - client-plugins:/mattermost/client/plugins
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: postgres:18-alpine
+      environment:
+        POSTGRES_USER: mmuser
+        POSTGRES_PASSWORD: ${MATTERMOST_DB_PASSWORD}
+        POSTGRES_DB: mattermost
+      volumes:
+        - db:/var/lib/postgresql
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U mmuser -d mattermost"]
+        interval: 5s
+        timeout: 3s
+        retries: 30
+        start_period: 10s
+  volumes:
+    config:
+    data:
+    logs:
+    plugins:
+    client-plugins:
+    db:

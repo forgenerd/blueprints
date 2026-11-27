@@ -1,0 +1,34 @@
+id: onlyoffice-documentserver
+name: ONLYOFFICE Docs
+category: Productivity
+description: ONLYOFFICE Docs server for viewing and editing office files. Connect it to a compatible file platform using the generated JWT secret.
+service: documentserver
+port: 80
+expose: true
+image: onlyoffice/documentserver
+image_tag: 10.0.0.1
+env:
+  JWT_SECRET: { description: JWT secret shared with the connected file platform, generate: true }
+compose: |
+  services:
+    documentserver:
+      image: onlyoffice/documentserver:${IMAGE_TAG}
+      environment:
+        JWT_ENABLED: "true"
+        JWT_SECRET: ${JWT_SECRET}
+        JWT_HEADER: Authorization
+        JWT_IN_BODY: "false"
+      volumes:
+        - logs:/var/log/onlyoffice
+        - data:/var/www/onlyoffice/Data
+        - lib:/var/lib/onlyoffice
+        - postgresql:/var/lib/postgresql
+        - rabbitmq:/var/lib/rabbitmq
+        - redis:/var/lib/redis
+  volumes:
+    logs:
+    data:
+    lib:
+    postgresql:
+    rabbitmq:
+    redis:

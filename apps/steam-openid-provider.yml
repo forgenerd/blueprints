@@ -1,0 +1,25 @@
+id: steam-openid-provider
+name: Steam OpenID Connect Provider
+category: Security
+description: Steam OpenID 2.0 to OpenID Connect provider. Enter a Steam API key and the client redirect URI before using it.
+service: steam-openid-provider
+port: 8080
+expose: true
+image: ghcr.io/byo-software/steam-openid-connect-provider
+image_tag: 1.1.2
+env:
+  STEAM_PUBLIC_URL: { value: '{url}', description: Public HTTPS origin used in OpenID metadata, secret: false }
+  STEAM_REDIRECT_URI: { description: OIDC client redirect URI, secret: false }
+  STEAM_CLIENT_ID: { value: steamidp, description: OIDC client ID, secret: false }
+  STEAM_CLIENT_SECRET: { description: OIDC client secret, generate: true }
+  STEAM_API_KEY: { description: Steam Web API key from steamcommunity.com/dev/apikey }
+compose: |
+  services:
+    steam-openid-provider:
+      image: ghcr.io/byo-software/steam-openid-connect-provider:${IMAGE_TAG}
+      environment:
+        OpenId__RedirectUri: ${STEAM_REDIRECT_URI}
+        OpenId__ClientId: ${STEAM_CLIENT_ID}
+        OpenId__ClientSecret: ${STEAM_CLIENT_SECRET}
+        Hosting__PublicOrigin: ${STEAM_PUBLIC_URL}
+        Steam__ApplicationKey: ${STEAM_API_KEY}

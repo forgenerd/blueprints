@@ -1,0 +1,74 @@
+id: paperless-ngx
+name: Paperless-ngx
+category: Files
+description: Document management with OCR, PostgreSQL and Valkey. Sign in as admin with the generated password and change it after the first visit.
+service: webserver
+port: 8000
+expose: true
+image: paperlessngx/paperless-ngx
+image_tag: '3.5.1'
+env:
+  PAPERLESS_URL: { value: '{url}', description: Public URL used for links and reverse-proxy security, secret: false }
+  PAPERLESS_SECRET_KEY: { description: Secret used to sign sessions and other data, generate: true }
+  PAPERLESS_DB_PASSWORD: { description: Password for Paperless PostgreSQL, generate: true }
+  PAPERLESS_ADMIN_USER: { value: admin, description: Initial administrator username, secret: false }
+  PAPERLESS_ADMIN_PASSWORD: { description: Initial administrator password, generate: true }
+  PAPERLESS_ADMIN_MAIL: { value: admin@localhost, description: Initial administrator email, secret: false }
+compose: |
+  services:
+    webserver:
+      image: paperlessngx/paperless-ngx:${IMAGE_TAG}
+      environment:
+        PAPERLESS_URL: ${PAPERLESS_URL}
+        PAPERLESS_SECRET_KEY: ${PAPERLESS_SECRET_KEY}
+        PAPERLESS_REDIS: redis://broker:6379
+        PAPERLESS_DBENGINE: postgresql
+        PAPERLESS_DBHOST: db
+        PAPERLESS_DBPORT: "5432"
+        PAPERLESS_DBNAME: paperless
+        PAPERLESS_DBUSER: paperless
+        PAPERLESS_DBPASS: ${PAPERLESS_DB_PASSWORD}
+        PAPERLESS_CSRF_TRUSTED_ORIGINS: ${PAPERLESS_URL}
+        PAPERLESS_TRUSTED_PROXIES: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+        PAPERLESS_ADMIN_USER: ${PAPERLESS_ADMIN_USER}
+        PAPERLESS_ADMIN_PASSWORD: ${PAPERLESS_ADMIN_PASSWORD}
+        PAPERLESS_ADMIN_MAIL: ${PAPERLESS_ADMIN_MAIL}
+      volumes:
+        - data:/usr/src/paperless/data
+        - media:/usr/src/paperless/media
+        - export:/usr/src/paperless/export
+        - consume:/usr/src/paperless/consume
+      depends_on:
+        db:
+          condition: service_healthy
+        broker:
+          condition: service_healthy
+    broker:
+      image: valkey/valkey:9-alpine
+      volumes:
+        - redisdata:/data
+      healthcheck:
+        test: ["CMD", "valkey-cli", "ping"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+    db:
+      image: postgres:18-alpine
+      environment:
+        POSTGRES_DB: paperless
+        POSTGRES_USER: paperless
+        POSTGRES_PASSWORD: ${PAPERLESS_DB_PASSWORD}
+      volumes:
+        - pgdata:/var/lib/postgresql
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U paperless -d paperless"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    data:
+    media:
+    export:
+    consume:
+    redisdata:
+    pgdata:

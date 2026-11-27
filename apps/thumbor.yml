@@ -1,0 +1,22 @@
+id: thumbor
+name: Thumbor
+category: Media
+description: Thumbor is an image resizing and cropping service. Use the generated security key to sign image URLs, unsafe URLs are disabled.
+service: thumbor
+port: 8888
+expose: true
+image: ghcr.io/thumbor/thumbor
+image_tag: 7.8.0-py-3.12
+env:
+  THUMBOR_SECURITY_KEY: { description: Signs Thumbor image URLs, generate: true }
+compose: |
+  services:
+    thumbor:
+      image: ghcr.io/thumbor/thumbor:${IMAGE_TAG}
+      command: ["--use-environment=True"]
+      environment:
+        SECURITY_KEY: ${THUMBOR_SECURITY_KEY}
+      volumes:
+        - data:/tmp
+  volumes:
+    data:

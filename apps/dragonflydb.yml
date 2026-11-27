@@ -1,0 +1,20 @@
+id: dragonflydb
+name: Dragonfly
+category: Databases
+description: Dragonfly in-memory Redis-compatible data store with persistent snapshots and a password. Other apps connect at <app-name>:6379.
+service: dragonflydb
+port: 6379
+image: ghcr.io/dragonflydb/dragonfly
+image_tag: v2.1.0
+env:
+  DRAGONFLY_PASSWORD: { description: Password required by Dragonfly clients, generate: true }
+connection: redis://:${DRAGONFLY_PASSWORD}@{host}:6379
+compose: |
+  services:
+    dragonflydb:
+      image: ghcr.io/dragonflydb/dragonfly:${IMAGE_TAG}
+      command: ["--requirepass=${DRAGONFLY_PASSWORD}", "--dir=/data"]
+      volumes:
+        - data:/data
+  volumes:
+    data:

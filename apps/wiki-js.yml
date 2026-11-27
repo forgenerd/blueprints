@@ -1,0 +1,48 @@
+id: wiki-js
+name: Wiki.js
+category: Productivity
+description: Wiki.js is a self-hosted wiki backed by PostgreSQL. Sign in with the supplied administrator credentials, then enable Trust Proxy in Administration, Security.
+service: wiki
+port: 3000
+expose: true
+image: requarks/wiki
+image_tag: '3.6.1'
+env:
+  WIKI_ADMIN_EMAIL: { description: Email address for the initial administrator, secret: false }
+  WIKI_ADMIN_PASSWORD: { description: Password for the initial administrator, generate: true }
+  WIKI_DB_PASSWORD: { description: Password for Wiki.js's PostgreSQL database, generate: true }
+compose: |
+  services:
+    wiki:
+      image: requarks/wiki:${IMAGE_TAG}
+      environment:
+        ADMIN_EMAIL: ${WIKI_ADMIN_EMAIL}
+        ADMIN_PASS: ${WIKI_ADMIN_PASSWORD}
+        DB_HOST: db
+        DB_PORT: "5432"
+        DB_USER: wikijs
+        DB_PASS: ${WIKI_DB_PASSWORD}
+        DB_NAME: wiki
+      volumes:
+        - content:/wiki/data/content
+        - repo:/wiki/data/repo
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: postgres:18-alpine
+      environment:
+        POSTGRES_DB: wiki
+        POSTGRES_USER: wikijs
+        POSTGRES_PASSWORD: ${WIKI_DB_PASSWORD}
+      volumes:
+        - db:/var/lib/postgresql
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U wikijs -d wiki"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    content:
+    repo:
+    db:

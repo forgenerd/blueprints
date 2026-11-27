@@ -1,0 +1,48 @@
+id: vikunja
+name: Vikunja
+category: Productivity
+description: Open-source task manager with PostgreSQL. Register the first user on the public page, it becomes the administrator.
+service: vikunja
+port: 3456
+expose: true
+image: vikunja/vikunja
+image_tag: 2.8.0
+env:
+  VIKUNJA_URL: { value: '{url}', description: Public URL used for links and CORS, secret: false }
+  VIKUNJA_SERVICE_SECRET: { description: Secret used to sign sessions and other cryptographic data, generate: true }
+  VIKUNJA_DB_PASSWORD: { description: Password for Vikunja's PostgreSQL database, generate: true }
+compose: |
+  services:
+    vikunja:
+      image: vikunja/vikunja:${IMAGE_TAG}
+      environment:
+        VIKUNJA_SERVICE_PUBLICURL: ${VIKUNJA_URL}
+        VIKUNJA_SERVICE_SECRET: ${VIKUNJA_SERVICE_SECRET}
+        VIKUNJA_SERVICE_IPEXTRACTIONMETHOD: xff
+        VIKUNJA_SERVICE_TRUSTEDPROXIES: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+        VIKUNJA_DATABASE_TYPE: postgres
+        VIKUNJA_DATABASE_HOST: db
+        VIKUNJA_DATABASE_USER: vikunja
+        VIKUNJA_DATABASE_PASSWORD: ${VIKUNJA_DB_PASSWORD}
+        VIKUNJA_DATABASE_DATABASE: vikunja
+      volumes:
+        - files:/app/vikunja/files
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: postgres:18-alpine
+      environment:
+        POSTGRES_USER: vikunja
+        POSTGRES_PASSWORD: ${VIKUNJA_DB_PASSWORD}
+        POSTGRES_DB: vikunja
+      volumes:
+        - db:/var/lib/postgresql
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U vikunja -d vikunja"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    files:
+    db:

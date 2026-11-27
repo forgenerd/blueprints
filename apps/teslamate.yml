@@ -1,0 +1,57 @@
+id: teslamate
+name: TeslaMate
+category: Monitoring
+description: TeslaMate records Tesla vehicle data with PostgreSQL and MQTT sidecars. On first visit, enter the Tesla access and refresh tokens to start logging.
+service: teslamate
+port: 4000
+expose: true
+image: teslamate/teslamate
+image_tag: '4.5'
+env:
+  TESLAMATE_URL: { value: '{url}', description: Public URL used for TeslaMate links and origin checks, secret: false }
+  TESLAMATE_ENCRYPTION_KEY: { description: Encrypts stored Tesla API tokens, generate: true }
+  TESLAMATE_DATABASE_PASSWORD: { description: Password for the TeslaMate PostgreSQL database, generate: true }
+compose: |
+  services:
+    teslamate:
+      image: teslamate/teslamate:${IMAGE_TAG}
+      environment:
+        ENCRYPTION_KEY: ${TESLAMATE_ENCRYPTION_KEY}
+        DATABASE_USER: teslamate
+        DATABASE_PASS: ${TESLAMATE_DATABASE_PASSWORD}
+        DATABASE_NAME: teslamate
+        DATABASE_HOST: db
+        MQTT_HOST: mqtt
+        VIRTUAL_HOST: ${TESLAMATE_URL}
+        CHECK_ORIGIN: "true"
+      volumes:
+        - import:/opt/app/import
+      depends_on:
+        db:
+          condition: service_healthy
+        mqtt:
+          condition: service_started
+    db:
+      image: postgres:18-alpine
+      environment:
+        POSTGRES_USER: teslamate
+        POSTGRES_PASSWORD: ${TESLAMATE_DATABASE_PASSWORD}
+        POSTGRES_DB: teslamate
+      volumes:
+        - db:/var/lib/postgresql
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U teslamate -d teslamate"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+    mqtt:
+      image: eclipse-mosquitto:2.0.23
+      command: ["mosquitto", "-c", "/mosquitto-no-auth.conf"]
+      volumes:
+        - mqtt-config:/mosquitto/config
+        - mqtt-data:/mosquitto/data
+  volumes:
+    import:
+    db:
+    mqtt-config:
+    mqtt-data:

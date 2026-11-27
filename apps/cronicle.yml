@@ -1,0 +1,19 @@
+id: cronicle
+name: Cronicle
+category: Automation
+description: Cronicle schedules and runs jobs with a web UI. Sign in with admin / admin on first visit and change the password immediately.
+service: cronicle
+port: 3012
+expose: true
+image: cronicle/cronicle
+image_tag: 0.9.131
+compose: |
+  services:
+    cronicle:
+      image: cronicle/cronicle:${IMAGE_TAG}
+      volumes:
+        - data:/opt/cronicle/data
+        - plugins:/opt/cronicle/plugins
+  volumes:
+    data:
+    plugins:

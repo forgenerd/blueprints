@@ -1,0 +1,17 @@
+id: nexus3
+name: Nexus Repository
+category: Development
+description: Nexus Repository Community Edition for storing and proxying packages. Open the web interface and use the generated admin password from the persistent volume on first login.
+service: nexus3
+port: 8081
+expose: true
+image: sonatype/nexus3
+image_tag: '3.98.3'
+compose: |
+  services:
+    nexus3:
+      image: sonatype/nexus3:${IMAGE_TAG}
+      volumes:
+        - data:/nexus-data
+  volumes:
+    data:

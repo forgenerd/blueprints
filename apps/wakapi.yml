@@ -1,0 +1,50 @@
+id: wakapi
+name: Wakapi
+category: Analytics
+description: Wakapi records coding activity compatible with WakaTime. Create the first account on the sign-up page, then disable public sign-up if desired.
+service: wakapi
+port: 3000
+expose: true
+image: ghcr.io/muety/wakapi
+image_tag: '2.18.2'
+env:
+  WAKAPI_URL: { value: '{url}', description: Public URL used for Wakapi links, secret: false }
+  WAKAPI_PASSWORD_SALT: { description: Salt used for password hashing, generate: true }
+  WAKAPI_DB_PASSWORD: { description: Password for Wakapi's PostgreSQL database, generate: true }
+compose: |
+  services:
+    wakapi:
+      image: ghcr.io/muety/wakapi:${IMAGE_TAG}
+      environment:
+        WAKAPI_LISTEN_IPV4: 0.0.0.0
+        WAKAPI_PUBLIC_URL: ${WAKAPI_URL}
+        WAKAPI_INSECURE_COOKIES: "false"
+        WAKAPI_ALLOW_SIGNUP: "true"
+        WAKAPI_PASSWORD_SALT: ${WAKAPI_PASSWORD_SALT}
+        WAKAPI_DB_TYPE: postgres
+        WAKAPI_DB_HOST: db
+        WAKAPI_DB_PORT: "5432"
+        WAKAPI_DB_USER: wakapi
+        WAKAPI_DB_PASSWORD: ${WAKAPI_DB_PASSWORD}
+        WAKAPI_DB_NAME: wakapi
+      volumes:
+        - data:/data
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: postgres:18-alpine
+      environment:
+        POSTGRES_DB: wakapi
+        POSTGRES_USER: wakapi
+        POSTGRES_PASSWORD: ${WAKAPI_DB_PASSWORD}
+      volumes:
+        - db:/var/lib/postgresql
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U wakapi -d wakapi"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    data:
+    db:

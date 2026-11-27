@@ -1,0 +1,51 @@
+id: keycloak
+name: Keycloak
+category: Security
+description: Keycloak identity and access management with PostgreSQL. Sign in with the bootstrap admin credentials, then create a realm or client.
+service: keycloak
+port: 8080
+expose: true
+image: quay.io/keycloak/keycloak
+image_tag: 26.8.2
+env:
+  KEYCLOAK_URL: { value: '{url}', description: Public URL of Keycloak, secret: false }
+  KEYCLOAK_ADMIN_USER: { value: admin, description: Bootstrap administrator username, secret: false }
+  KEYCLOAK_ADMIN_PASSWORD: { description: Bootstrap administrator password, generate: true }
+  KEYCLOAK_DB_PASSWORD: { description: Password for Keycloak's PostgreSQL database, generate: true }
+compose: |
+  services:
+    keycloak:
+      image: quay.io/keycloak/keycloak:${IMAGE_TAG}
+      command: ["start"]
+      environment:
+        KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER}
+        KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+        KC_DB: postgres
+        KC_DB_URL: jdbc:postgresql://db:5432/keycloak
+        KC_DB_USERNAME: keycloak
+        KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+        KC_HOSTNAME: ${KEYCLOAK_URL}
+        KC_HTTP_ENABLED: "true"
+        KC_PROXY_HEADERS: xforwarded
+        KC_HEALTH_ENABLED: "true"
+      volumes:
+        - data:/opt/keycloak/data
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: postgres:18-alpine
+      environment:
+        POSTGRES_USER: keycloak
+        POSTGRES_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+        POSTGRES_DB: keycloak
+      volumes:
+        - db:/var/lib/postgresql
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U keycloak -d keycloak"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    data:
+    db:

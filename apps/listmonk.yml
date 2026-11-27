@@ -1,0 +1,49 @@
+id: listmonk
+name: listmonk
+category: Communication
+description: Newsletter and mailing-list manager with PostgreSQL. The generated superuser credentials are ready after the first database migration.
+service: listmonk
+port: 9000
+expose: true
+image: listmonk/listmonk
+image_tag: 'v6.2.0'
+env:
+  LISTMONK_ADMIN_USER: { value: admin, description: Initial Listmonk superuser name, secret: false }
+  LISTMONK_ADMIN_PASSWORD: { description: Initial Listmonk superuser password, generate: true }
+  LISTMONK_DB_PASSWORD: { description: PostgreSQL password, generate: true }
+compose: |
+  services:
+    listmonk:
+      image: listmonk/listmonk:${IMAGE_TAG}
+      command: ["sh", "-c", "./listmonk --install --idempotent --yes --config '' && ./listmonk --upgrade --yes --config '' && exec ./listmonk --config ''"]
+      environment:
+        LISTMONK_app__address: 0.0.0.0:9000
+        LISTMONK_db__host: db
+        LISTMONK_db__port: "5432"
+        LISTMONK_db__user: listmonk
+        LISTMONK_db__password: ${LISTMONK_DB_PASSWORD}
+        LISTMONK_db__database: listmonk
+        LISTMONK_db__ssl_mode: disable
+        LISTMONK_ADMIN_USER: ${LISTMONK_ADMIN_USER}
+        LISTMONK_ADMIN_PASSWORD: ${LISTMONK_ADMIN_PASSWORD}
+      volumes:
+        - uploads:/listmonk/uploads
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: postgres:18-alpine
+      environment:
+        POSTGRES_USER: listmonk
+        POSTGRES_PASSWORD: ${LISTMONK_DB_PASSWORD}
+        POSTGRES_DB: listmonk
+      volumes:
+        - db:/var/lib/postgresql
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U listmonk -d listmonk"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    uploads:
+    db:

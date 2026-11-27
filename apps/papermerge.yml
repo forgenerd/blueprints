@@ -1,0 +1,78 @@
+id: papermerge
+name: Papermerge
+category: Files
+description: Document management with PostgreSQL, Valkey and OCR. Sign in as admin with the generated password and change it after the first visit.
+service: web
+port: 80
+expose: true
+image: papermerge/papermerge
+image_tag: '3.5.3'
+env:
+  PAPERMERGE_SECRET_KEY: { description: Secret used to sign Papermerge data, generate: true }
+  PAPERMERGE_ADMIN_PASSWORD: { description: Initial administrator password, generate: true }
+  PAPERMERGE_DB_PASSWORD: { description: Password for Papermerge PostgreSQL, generate: true }
+compose: |
+  services:
+    web:
+      image: papermerge/papermerge:${IMAGE_TAG}
+      environment:
+        PAPERMERGE__SECURITY__SECRET_KEY: ${PAPERMERGE_SECRET_KEY}
+        PAPERMERGE__AUTH__USERNAME: admin
+        PAPERMERGE__AUTH__PASSWORD: ${PAPERMERGE_ADMIN_PASSWORD}
+        PAPERMERGE__DATABASE__URL: postgresql://papermerge:${PAPERMERGE_DB_PASSWORD}@db:5432/papermerge
+        PAPERMERGE__MAIN__MEDIA_ROOT: /var/media/pmg
+        PAPERMERGE__REDIS__URL: redis://redis:6379/0
+        PAPERMERGE__OCR__LANG_CODES: eng
+        PAPERMERGE__OCR__DEFAULT_LANG_CODE: eng
+      volumes:
+        - data:/db
+        - index:/core_app/index_db
+        - media:/var/media/pmg
+      depends_on:
+        db:
+          condition: service_healthy
+        redis:
+          condition: service_healthy
+    ocr-worker:
+      image: papermerge/ocrworker:0.3.1
+      command: worker
+      environment:
+        PAPERMERGE__DATABASE__URL: postgresql://papermerge:${PAPERMERGE_DB_PASSWORD}@db:5432/papermerge
+        PAPERMERGE__REDIS__URL: redis://redis:6379/0
+        PAPERMERGE__MAIN__MEDIA_ROOT: /var/media/pmg
+        OCR_WORKER_ARGS: "-Q ocr -c 2"
+      volumes:
+        - media:/var/media/pmg
+      depends_on:
+        db:
+          condition: service_healthy
+        redis:
+          condition: service_healthy
+    db:
+      image: postgres:16-alpine
+      environment:
+        POSTGRES_DB: papermerge
+        POSTGRES_USER: papermerge
+        POSTGRES_PASSWORD: ${PAPERMERGE_DB_PASSWORD}
+      volumes:
+        - pgdata:/var/lib/postgresql/data
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U papermerge -d papermerge"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+    redis:
+      image: valkey/valkey:9-alpine
+      volumes:
+        - redisdata:/data
+      healthcheck:
+        test: ["CMD", "valkey-cli", "ping"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    data:
+    index:
+    media:
+    pgdata:
+    redisdata:

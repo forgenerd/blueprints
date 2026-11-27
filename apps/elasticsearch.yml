@@ -1,0 +1,20 @@
+id: elasticsearch
+name: Elasticsearch
+category: Databases
+description: Elasticsearch 9 single-node search service with persistent data. Set vm.max_map_count=262144 on the host before starting; other apps connect at <app-name>:9200.
+service: elasticsearch
+port: 9200
+image: docker.elastic.co/elasticsearch/elasticsearch
+image_tag: 9.5.7
+connection: http://{host}:9200
+compose: |
+  services:
+    elasticsearch:
+      image: docker.elastic.co/elasticsearch/elasticsearch:${IMAGE_TAG}
+      environment:
+        discovery.type: single-node
+        xpack.security.enabled: "false"
+      volumes:
+        - data:/usr/share/elasticsearch/data
+  volumes:
+    data:

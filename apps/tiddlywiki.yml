@@ -1,0 +1,23 @@
+id: tiddlywiki
+name: TiddlyWiki
+category: Productivity
+description: TiddlyWiki is a personal wiki stored in a persistent server-side workspace. Open it and sign in as admin, then create a tiddler and use Save changes to verify persistence.
+service: tiddlywiki
+port: 8080
+expose: true
+image: ghcr.io/henry40408/tiddlywiki5
+image_tag: v5.4.1-1
+env:
+  TIDDLYWIKI_USERNAME: { value: 'admin', description: Username for the wiki, secret: false }
+  TIDDLYWIKI_PASSWORD: { description: Password for the wiki, generate: true }
+compose: |
+  services:
+    tiddlywiki:
+      image: ghcr.io/henry40408/tiddlywiki5:${IMAGE_TAG}
+      environment:
+        USERNAME: ${TIDDLYWIKI_USERNAME}
+        PASSWORD: ${TIDDLYWIKI_PASSWORD}
+      volumes:
+        - data:/var/lib/tiddlywiki
+  volumes:
+    data:

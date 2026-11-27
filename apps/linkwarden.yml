@@ -1,0 +1,57 @@
+id: linkwarden
+name: Linkwarden
+category: Productivity
+description: Collaborative bookmark manager with archiving, annotations, PostgreSQL, and Meilisearch. Sign in and create the first account after the initial migration finishes.
+service: linkwarden
+port: 3000
+expose: true
+image: ghcr.io/linkwarden/linkwarden
+image_tag: 'v2.17.0'
+env:
+  LINKWARDEN_URL: { value: '{url}', description: Public URL used for authentication and email links, secret: false }
+  NEXTAUTH_SECRET: { description: Secret used to sign Linkwarden sessions, generate: true }
+  LINKWARDEN_DB_PASSWORD: { description: PostgreSQL password, generate: true }
+  MEILI_MASTER_KEY: { description: Meilisearch master key, generate: true }
+compose: |
+  services:
+    linkwarden:
+      image: ghcr.io/linkwarden/linkwarden:${IMAGE_TAG}
+      environment:
+        NEXTAUTH_URL: ${LINKWARDEN_URL}/api/v1/auth
+        NEXTAUTH_SECRET: ${NEXTAUTH_SECRET}
+        BASE_URL: ${LINKWARDEN_URL}
+        DATABASE_URL: postgresql://linkwarden:${LINKWARDEN_DB_PASSWORD}@db:5432/linkwarden
+        MEILI_HOST: http://meilisearch:7700
+        MEILI_MASTER_KEY: ${MEILI_MASTER_KEY}
+      volumes:
+        - data:/data/data
+      depends_on:
+        db:
+          condition: service_healthy
+        meilisearch:
+          condition: service_started
+    db:
+      image: postgres:18-alpine
+      environment:
+        POSTGRES_USER: linkwarden
+        POSTGRES_PASSWORD: ${LINKWARDEN_DB_PASSWORD}
+        POSTGRES_DB: linkwarden
+      volumes:
+        - db:/var/lib/postgresql
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U linkwarden -d linkwarden"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+    meilisearch:
+      image: getmeili/meilisearch:v1.58
+      environment:
+        MEILI_ENV: production
+        MEILI_NO_ANALYTICS: "true"
+        MEILI_MASTER_KEY: ${MEILI_MASTER_KEY}
+      volumes:
+        - meilisearch:/meili_data
+  volumes:
+    data:
+    db:
+    meilisearch:

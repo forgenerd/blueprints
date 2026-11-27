@@ -1,0 +1,20 @@
+id: imgproxy
+name: imgproxy
+category: Media
+description: imgproxy image resizing and conversion service. Configure a client with the generated signature key and salt before sending processing URLs.
+service: imgproxy
+port: 8080
+expose: true
+image: ghcr.io/imgproxy/imgproxy
+image_tag: 'v4.0.25'
+env:
+  IMGPROXY_KEY: { description: Hexadecimal key used to sign processing URLs, generate: true }
+  IMGPROXY_SALT: { description: Hexadecimal salt used to sign processing URLs, generate: true }
+compose: |
+  services:
+    imgproxy:
+      image: ghcr.io/imgproxy/imgproxy:${IMAGE_TAG}
+      environment:
+        IMGPROXY_BIND: 0.0.0.0:8080
+        IMGPROXY_KEY: ${IMGPROXY_KEY}
+        IMGPROXY_SALT: ${IMGPROXY_SALT}

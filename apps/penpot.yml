@@ -1,0 +1,104 @@
+id: penpot
+name: Penpot
+category: Development
+description: Open source design and prototyping platform with PostgreSQL and Valkey. Register the first account from the public login page after startup.
+service: frontend
+port: 8080
+expose: true
+image: penpotapp/frontend
+image_tag: '2.19.5'
+env:
+  PENPOT_URL: { value: '{url}', description: Public URL of Penpot, secret: false }
+  PENPOT_SECRET_KEY: { description: Secret used to protect Penpot sessions and data, generate: true }
+  PENPOT_DB_PASSWORD: { description: Password for Penpot PostgreSQL, generate: true }
+compose: |
+  services:
+    frontend:
+      image: penpotapp/frontend:${IMAGE_TAG}
+      environment:
+        PENPOT_FLAGS: enable-registration enable-login-with-password disable-email-verification enable-mcp
+        PENPOT_PUBLIC_URI: ${PENPOT_URL}
+        PENPOT_ADMIN_CONSOLE_URI: http://admin-console:3000
+        PENPOT_MCP_URI: http://mcp:4401
+        PENPOT_MCP_URI_WS: http://mcp:4402
+      volumes:
+        - assets:/opt/data/assets
+      depends_on:
+        backend:
+          condition: service_started
+        admin-console:
+          condition: service_started
+        mcp:
+          condition: service_started
+        exporter:
+          condition: service_started
+    backend:
+      image: penpotapp/backend:${IMAGE_TAG}
+      environment:
+        PENPOT_FLAGS: enable-registration enable-login-with-password disable-email-verification enable-mcp
+        PENPOT_PUBLIC_URI: ${PENPOT_URL}
+        PENPOT_SECRET_KEY: ${PENPOT_SECRET_KEY}
+        PENPOT_ADMIN_CONSOLE_URI: http://admin-console:3000
+        PENPOT_DATABASE_URI: postgresql://db:5432/penpot
+        PENPOT_DATABASE_USERNAME: penpot
+        PENPOT_DATABASE_PASSWORD: ${PENPOT_DB_PASSWORD}
+        PENPOT_REDIS_URI: redis://valkey:6379/0
+        PENPOT_OBJECTS_STORAGE_BACKEND: fs
+        PENPOT_OBJECTS_STORAGE_FS_DIRECTORY: /opt/data/assets
+        PENPOT_TELEMETRY_ENABLED: "false"
+      volumes:
+        - assets:/opt/data/assets
+      depends_on:
+        db:
+          condition: service_healthy
+        valkey:
+          condition: service_healthy
+    admin-console:
+      image: penpotapp/admin-console:${IMAGE_TAG}
+      environment:
+        PENPOT_PUBLIC_URI: ${PENPOT_URL}
+        PENPOT_SECRET_KEY: ${PENPOT_SECRET_KEY}
+        PENPOT_DATABASE_URI: postgresql://db:5432/penpot
+        PENPOT_DATABASE_USERNAME: penpot
+        PENPOT_DATABASE_PASSWORD: ${PENPOT_DB_PASSWORD}
+        PENPOT_INTERNAL_URI: http://frontend:8080
+      depends_on:
+        db:
+          condition: service_healthy
+    exporter:
+      image: penpotapp/exporter:${IMAGE_TAG}
+      environment:
+        PENPOT_FLAGS: enable-registration enable-login-with-password disable-email-verification enable-mcp
+        PENPOT_PUBLIC_URI: ${PENPOT_URL}
+        PENPOT_SECRET_KEY: ${PENPOT_SECRET_KEY}
+        PENPOT_INTERNAL_URI: http://frontend:8080
+        PENPOT_REDIS_URI: redis://valkey:6379/0
+      depends_on:
+        valkey:
+          condition: service_healthy
+    mcp:
+      image: penpotapp/mcp:${IMAGE_TAG}
+    db:
+      image: postgres:15-alpine
+      environment:
+        POSTGRES_INITDB_ARGS: --data-checksums
+        POSTGRES_DB: penpot
+        POSTGRES_USER: penpot
+        POSTGRES_PASSWORD: ${PENPOT_DB_PASSWORD}
+      volumes:
+        - pgdata:/var/lib/postgresql/data
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U penpot -d penpot"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+    valkey:
+      image: valkey/valkey:8.1
+      healthcheck:
+        test: ["CMD", "valkey-cli", "ping"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    assets:
+    pgdata:

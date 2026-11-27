@@ -1,0 +1,23 @@
+id: picoshare
+name: PicoShare
+category: Files
+description: Minimal file-sharing service. Set the generated admin passphrase aside and sign in as admin on the first visit.
+service: picoshare
+port: 4001
+expose: true
+image: mtlynch/picoshare
+image_tag: v1.5.5
+env:
+  PS_SHARED_SECRET: { description: Passphrase for the PicoShare admin account, generate: true }
+compose: |
+  services:
+    picoshare:
+      image: mtlynch/picoshare:${IMAGE_TAG}
+      environment:
+        PORT: 4001
+        PS_BEHIND_PROXY: "true"
+        PS_SHARED_SECRET: ${PS_SHARED_SECRET}
+      volumes:
+        - data:/data
+  volumes:
+    data:

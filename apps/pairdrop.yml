@@ -1,0 +1,13 @@
+id: pairdrop
+name: PairDrop
+category: Files
+description: Peer-to-peer file sharing in the browser. Open the app on both devices and use a room or pairing code.
+service: pairdrop
+port: 3000
+expose: true
+image: linuxserver/pairdrop
+image_tag: '1.11.3'
+compose: |
+  services:
+    pairdrop:
+      image: linuxserver/pairdrop:${IMAGE_TAG}

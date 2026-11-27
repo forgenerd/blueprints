@@ -1,0 +1,23 @@
+id: vaultwarden
+name: Vaultwarden
+category: Security
+description: Vaultwarden, a lightweight Bitwarden-compatible password manager server. Works with the official Bitwarden apps; the admin page stays off.
+service: vaultwarden
+port: 80
+expose: true
+image: vaultwarden/server
+image_tag: 1.37.5-alpine
+env:
+  DOMAIN: { value: '{url}', description: Public URL (HTTPS is required by the Bitwarden apps), secret: false }
+  SIGNUPS_ALLOWED: { value: 'true', description: Set to false after creating your accounts, secret: false }
+compose: |
+  services:
+    vaultwarden:
+      image: vaultwarden/server:${IMAGE_TAG}
+      environment:
+        DOMAIN: ${DOMAIN}
+        SIGNUPS_ALLOWED: ${SIGNUPS_ALLOWED}
+      volumes:
+        - data:/data
+  volumes:
+    data:

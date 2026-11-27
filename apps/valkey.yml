@@ -1,0 +1,28 @@
+id: valkey
+name: Valkey
+category: Databases
+description: Valkey 9, the open-source Redis fork, with a password and append-only persistence. Other apps connect at <app-name>:6379.
+service: valkey
+port: 6379
+image: valkey/valkey
+image_tag: 9-alpine
+env:
+  VALKEY_PASSWORD: { description: Password required by Valkey clients, generate: true }
+connection: redis://default:${VALKEY_PASSWORD}@{host}:6379
+compose: |
+  services:
+    valkey:
+      image: valkey/valkey:${IMAGE_TAG}
+      command: ["valkey-server", "--requirepass", "${VALKEY_PASSWORD}", "--appendonly", "yes"]
+      environment:
+        VALKEYCLI_AUTH: ${VALKEY_PASSWORD}
+        REDISCLI_AUTH: ${VALKEY_PASSWORD}
+      volumes:
+        - data:/data
+      healthcheck:
+        test: ["CMD", "valkey-cli", "ping"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    data:

@@ -1,0 +1,47 @@
+id: filerun
+name: FileRun
+category: Files
+description: Web file manager with MariaDB and persistent user files. Complete the setup wizard on first visit, then set a strong superuser password.
+service: filerun
+port: 80
+expose: true
+image: filerun/filerun
+image_tag: '2026.03'
+env:
+  FILERUN_DB_PASSWORD: { description: Password for FileRun's MariaDB user, generate: true }
+  FILERUN_DB_ROOT_PASSWORD: { description: Password for the MariaDB root account, generate: true }
+compose: |
+  services:
+    filerun:
+      image: filerun/filerun:${IMAGE_TAG}
+      environment:
+        FR_DB_HOST: db
+        FR_DB_PORT: "3306"
+        FR_DB_NAME: filerun
+        FR_DB_USER: filerun
+        FR_DB_PASS: ${FILERUN_DB_PASSWORD}
+      volumes:
+        - html:/var/www/html
+        - user-files:/user-files
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: mariadb:11.8
+      environment:
+        MARIADB_DATABASE: filerun
+        MARIADB_USER: filerun
+        MARIADB_PASSWORD: ${FILERUN_DB_PASSWORD}
+        MARIADB_ROOT_PASSWORD: ${FILERUN_DB_ROOT_PASSWORD}
+      volumes:
+        - db:/var/lib/mysql
+      healthcheck:
+        test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+        interval: 5s
+        timeout: 3s
+        retries: 30
+        start_period: 20s
+  volumes:
+    html:
+    user-files:
+    db:

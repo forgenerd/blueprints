@@ -1,0 +1,26 @@
+id: grafana
+name: Grafana
+category: Monitoring
+description: Grafana 13 dashboards and alerting. Sign in with the admin user and the generated password.
+service: grafana
+port: 3000
+expose: true
+image: grafana/grafana
+image_tag: 13.3.2
+env:
+  GF_SERVER_ROOT_URL: { value: '{url}', description: Public URL used in links and alerts, secret: false }
+  GF_SECURITY_ADMIN_USER: { value: admin, description: Admin user, secret: false }
+  GF_SECURITY_ADMIN_PASSWORD: { description: Password for the admin user, generate: true }
+compose: |
+  services:
+    grafana:
+      image: grafana/grafana:${IMAGE_TAG}
+      environment:
+        GF_SERVER_ROOT_URL: ${GF_SERVER_ROOT_URL}
+        GF_SECURITY_ADMIN_USER: ${GF_SECURITY_ADMIN_USER}
+        GF_SECURITY_ADMIN_PASSWORD: ${GF_SECURITY_ADMIN_PASSWORD}
+        GF_ANALYTICS_REPORTING_ENABLED: "false"
+      volumes:
+        - data:/var/lib/grafana
+  volumes:
+    data:

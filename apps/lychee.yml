@@ -1,0 +1,92 @@
+id: lychee
+name: Lychee
+category: Media
+description: Photo management system with MariaDB and persistent uploads. Open the site and complete the first-user setup after the initial migration.
+service: lychee
+port: 8000
+expose: true
+image: lycheeorg/lychee
+image_tag: 'v7.13.1'
+env:
+  APP_URL: { value: '{url}', description: Public Lychee URL, secret: false }
+  APP_KEY: { description: Laravel application key, generate: true }
+  DB_PASSWORD: { description: Lychee database password, generate: true }
+  DB_ROOT_PASSWORD: { description: MariaDB root password, generate: true }
+  APP_FORCE_HTTPS: { value: 'true', description: Tell Lychee that HTTPS terminates at the reverse proxy, secret: false }
+  SESSION_SECURE_COOKIE: { value: 'true', description: Send session cookies only over HTTPS, secret: false }
+  TRUSTED_PROXIES: { value: '10.0.0.0/8,172.16.0.0/12,192.168.0.0/16', description: Private reverse proxy ranges trusted by Lychee, secret: false }
+compose: |
+  services:
+    lychee:
+      image: lycheeorg/lychee:${IMAGE_TAG}
+      environment:
+        APP_URL: ${APP_URL}
+        APP_KEY: ${APP_KEY}
+        APP_FORCE_HTTPS: ${APP_FORCE_HTTPS}
+        SESSION_SECURE_COOKIE: ${SESSION_SECURE_COOKIE}
+        TRUSTED_PROXIES: ${TRUSTED_PROXIES}
+        DB_CONNECTION: mysql
+        DB_HOST: db
+        DB_PORT: "3306"
+        DB_DATABASE: lychee
+        DB_USERNAME: lychee
+        DB_PASSWORD: ${DB_PASSWORD}
+        QUEUE_CONNECTION: database
+      volumes:
+        - uploads:/app/public/uploads
+        - logs:/app/storage/logs
+        - tmp:/app/storage/tmp
+      healthcheck:
+        test: ["CMD", "curl", "-f", "http://127.0.0.1:8000/up"]
+        interval: 10s
+        timeout: 5s
+        retries: 10
+        start_period: 30s
+      depends_on:
+        db:
+          condition: service_healthy
+    worker:
+      image: lycheeorg/lychee:${IMAGE_TAG}
+      environment:
+        APP_URL: ${APP_URL}
+        APP_KEY: ${APP_KEY}
+        APP_FORCE_HTTPS: ${APP_FORCE_HTTPS}
+        SESSION_SECURE_COOKIE: ${SESSION_SECURE_COOKIE}
+        TRUSTED_PROXIES: ${TRUSTED_PROXIES}
+        DB_CONNECTION: mysql
+        DB_HOST: db
+        DB_PORT: "3306"
+        DB_DATABASE: lychee
+        DB_USERNAME: lychee
+        DB_PASSWORD: ${DB_PASSWORD}
+        QUEUE_CONNECTION: database
+        LYCHEE_MODE: worker
+      volumes:
+        - uploads:/app/public/uploads
+        - logs:/app/storage/logs
+        - tmp:/app/storage/tmp
+      depends_on:
+        db:
+          condition: service_healthy
+        lychee:
+          condition: service_healthy
+    db:
+      image: mariadb:11.8
+      environment:
+        MYSQL_DATABASE: lychee
+        MYSQL_USER: lychee
+        MYSQL_PASSWORD: ${DB_PASSWORD}
+        MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      volumes:
+        - db:/var/lib/mysql
+      healthcheck:
+        test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+        interval: 5s
+        timeout: 3s
+        retries: 30
+        start_period: 20s
+  volumes:
+    uploads:
+    logs:
+    tmp:
+    db:

@@ -1,0 +1,162 @@
+id: zammad
+name: Zammad
+category: Business
+description: Zammad helpdesk with PostgreSQL, Elasticsearch, Redis and Memcached. Complete the getting started wizard on first visit to create the administrator account.
+service: zammad-nginx
+port: 8080
+expose: true
+image: ghcr.io/zammad/zammad
+image_tag: 7.3.0-0011
+env:
+  ZAMMAD_DB_PASSWORD: { description: Password for Zammad's PostgreSQL role, generate: true }
+  ZAMMAD_DB_ROOT_PASSWORD: { description: Password for the PostgreSQL administrative role, generate: true }
+compose: |
+  x-zammad-environment: &zammad-environment
+    MEMCACHE_SERVERS: memcached:11211
+    POSTGRESQL_DB: zammad_production
+    POSTGRESQL_HOST: db
+    POSTGRESQL_PORT: "5432"
+    POSTGRESQL_USER: zammad
+    POSTGRESQL_PASS: ${ZAMMAD_DB_PASSWORD}
+    POSTGRESQL_DB_CREATE: "false"
+    REDIS_URL: redis://redis:6379
+    ELASTICSEARCH_ENABLED: "true"
+    ELASTICSEARCH_SCHEMA: http
+    ELASTICSEARCH_HOST: elasticsearch
+    ELASTICSEARCH_PORT: "9200"
+    RAILS_TRUSTED_PROXIES: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+    ZAMMAD_HTTP_TYPE: https
+    NGINX_SERVER_SCHEME: https
+  services:
+    zammad-nginx:
+      image: ghcr.io/zammad/zammad:${IMAGE_TAG}
+      command: ["zammad-nginx"]
+      environment: *zammad-environment
+      volumes:
+        - storage:/opt/zammad/storage
+      depends_on:
+        zammad-railsserver:
+          condition: service_healthy
+    zammad-railsserver:
+      image: ghcr.io/zammad/zammad:${IMAGE_TAG}
+      command: ["zammad-railsserver"]
+      environment: *zammad-environment
+      volumes:
+        - storage:/opt/zammad/storage
+      depends_on:
+        zammad-init:
+          condition: service_completed_successfully
+      healthcheck:
+        test: ["CMD", "curl", "-sf", "http://127.0.0.1:3000"]
+        interval: 30s
+        timeout: 5s
+        start_period: 120s
+        retries: 3
+    zammad-init:
+      image: ghcr.io/zammad/zammad:${IMAGE_TAG}
+      command: ["zammad-init"]
+      user: "0:0"
+      environment: *zammad-environment
+      volumes:
+        - storage:/opt/zammad/storage
+      depends_on:
+        db-init:
+          condition: service_completed_successfully
+        elasticsearch:
+          condition: service_started
+        memcached:
+          condition: service_healthy
+        db:
+          condition: service_healthy
+        redis:
+          condition: service_healthy
+    zammad-scheduler:
+      image: ghcr.io/zammad/zammad:${IMAGE_TAG}
+      command: ["zammad-scheduler"]
+      environment: *zammad-environment
+      volumes:
+        - storage:/opt/zammad/storage
+      depends_on:
+        zammad-init:
+          condition: service_completed_successfully
+    zammad-websocket:
+      image: ghcr.io/zammad/zammad:${IMAGE_TAG}
+      command: ["zammad-websocket"]
+      environment: *zammad-environment
+      volumes:
+        - storage:/opt/zammad/storage
+      depends_on:
+        zammad-init:
+          condition: service_completed_successfully
+    db-init:
+      image: postgres:17.12-alpine
+      environment:
+        PGPASSWORD: ${ZAMMAD_DB_ROOT_PASSWORD}
+        ZAMMAD_DB_PASSWORD: ${ZAMMAD_DB_PASSWORD}
+      command:
+        - sh
+        - -c
+        - |
+          set -eu
+          psql --no-password --quiet --variable=ON_ERROR_STOP=1 \
+            --host db --username postgres --dbname postgres \
+            --set=zammad_password="$${ZAMMAD_DB_PASSWORD}" <<'SQL'
+          SELECT format('CREATE ROLE zammad LOGIN PASSWORD %L', :'zammad_password')
+          WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'zammad')
+          \gexec
+          SELECT format('ALTER ROLE zammad LOGIN PASSWORD %L', :'zammad_password')
+          WHERE EXISTS (SELECT FROM pg_roles WHERE rolname = 'zammad')
+          \gexec
+          SELECT 'CREATE DATABASE zammad_production OWNER zammad'
+          WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'zammad_production')
+          \gexec
+          SQL
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: postgres:17.12-alpine
+      environment:
+        POSTGRES_DB: postgres
+        POSTGRES_PASSWORD: ${ZAMMAD_DB_ROOT_PASSWORD}
+        POSTGRES_USER: postgres
+      volumes:
+        - db:/var/lib/postgresql/data
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+        interval: 5s
+        timeout: 3s
+        retries: 30
+        start_period: 20s
+    elasticsearch:
+      image: elasticsearch:9.5.5
+      environment:
+        discovery.type: single-node
+        xpack.security.enabled: "false"
+        ES_JAVA_OPTS: "-Xms1g -Xmx1g"
+      volumes:
+        - elasticsearch:/usr/share/elasticsearch/data
+    memcached:
+      image: memcached:1.6.45-alpine
+      command: ["memcached", "-m", "256M"]
+      healthcheck:
+        test: ["CMD", "nc", "-z", "127.0.0.1", "11211"]
+        interval: 10s
+        timeout: 5s
+        start_period: 10s
+        retries: 5
+    redis:
+      image: redis:8.12-alpine
+      volumes:
+        - redis:/data
+      healthcheck:
+        test: ["CMD", "redis-cli", "ping"]
+        interval: 10s
+        timeout: 5s
+        start_period: 10s
+        retries: 5
+  volumes:
+    storage:
+    db:
+    elasticsearch:
+    redis:

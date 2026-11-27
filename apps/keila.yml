@@ -1,0 +1,59 @@
+id: keila
+name: Keila
+category: Communication
+description: Keila newsletter tool with PostgreSQL. Set the administrator and SMTP credentials, then sign in after startup to finish configuration.
+service: keila
+port: 4000
+expose: true
+image: pentacent/keila
+image_tag: 0.40.2
+env:
+  KEILA_URL_HOST: { description: 'Public hostname without https://, for example newsletters.example.com', secret: false }
+  KEILA_ADMIN_USER: { description: Administrator email address, secret: false }
+  KEILA_ADMIN_PASSWORD: { description: Administrator password, generate: true }
+  KEILA_SECRET_KEY_BASE: { description: Secret used to sign Keila sessions, generate: true }
+  KEILA_DB_PASSWORD: { description: Password for Keila's PostgreSQL database, generate: true }
+  KEILA_SMTP_HOST: { description: SMTP server hostname }
+  KEILA_SMTP_FROM_EMAIL: { description: Sender email address used for system messages, secret: false }
+  KEILA_SMTP_PASSWORD: { description: SMTP password }
+compose: |
+  services:
+    keila:
+      image: pentacent/keila:${IMAGE_TAG}
+      environment:
+        DB_URL: postgres://keila:${KEILA_DB_PASSWORD}@db:5432/keila
+        URL_HOST: ${KEILA_URL_HOST}
+        URL_SCHEMA: https
+        URL_PORT: "443"
+        URL_PATH: /
+        PORT: "4000"
+        SECRET_KEY_BASE: ${KEILA_SECRET_KEY_BASE}
+        KEILA_USER: ${KEILA_ADMIN_USER}
+        KEILA_PASSWORD: ${KEILA_ADMIN_PASSWORD}
+        MAILER_SMTP_HOST: ${KEILA_SMTP_HOST}
+        MAILER_SMTP_FROM_EMAIL: ${KEILA_SMTP_FROM_EMAIL}
+        MAILER_SMTP_PASSWORD: ${KEILA_SMTP_PASSWORD}
+        USER_CONTENT_DIR: /opt/app/uploads
+        TRUSTED_PROXIES: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+        DISABLE_REGISTRATION: "true"
+      volumes:
+        - uploads:/opt/app/uploads
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: postgres:18-alpine
+      environment:
+        POSTGRES_USER: keila
+        POSTGRES_PASSWORD: ${KEILA_DB_PASSWORD}
+        POSTGRES_DB: keila
+      volumes:
+        - db:/var/lib/postgresql
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U keila -d keila"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    uploads:
+    db:

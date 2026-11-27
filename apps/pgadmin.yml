@@ -1,0 +1,24 @@
+id: pgadmin
+name: pgAdmin
+category: Admin tools
+description: pgAdmin 4 for managing PostgreSQL. Add a server with a database's app name as the host and port 5432.
+service: pgadmin
+port: 80
+expose: true
+image: dpage/pgadmin4
+image_tag: '9'
+env:
+  PGADMIN_DEFAULT_EMAIL: { description: Email address you sign in with, secret: false }
+  PGADMIN_DEFAULT_PASSWORD: { description: Password you sign in with, generate: true }
+compose: |
+  services:
+    pgadmin:
+      image: dpage/pgadmin4:${IMAGE_TAG}
+      environment:
+        PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL}
+        PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD}
+        PGADMIN_DISABLE_POSTFIX: "true"
+      volumes:
+        - data:/var/lib/pgadmin
+  volumes:
+    data:

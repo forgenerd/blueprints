@@ -1,0 +1,44 @@
+id: hedgedoc
+name: HedgeDoc
+category: Productivity
+description: HedgeDoc collaborative Markdown notes with PostgreSQL. Create the first account from the sign-in page.
+service: hedgedoc
+port: 3000
+expose: true
+image: quay.io/hedgedoc/hedgedoc
+image_tag: 1.12.0
+env:
+  HEDGEDOC_DOMAIN: { description: 'Public hostname without https://, for example notes.example.com', secret: false }
+  HEDGEDOC_DB_PASSWORD: { description: Password for HedgeDoc's PostgreSQL database, generate: true }
+  HEDGEDOC_SESSION_SECRET: { description: Secret used to sign HedgeDoc session cookies, generate: true }
+compose: |
+  services:
+    hedgedoc:
+      image: quay.io/hedgedoc/hedgedoc:${IMAGE_TAG}
+      environment:
+        CMD_DB_URL: postgres://hedgedoc:${HEDGEDOC_DB_PASSWORD}@db:5432/hedgedoc
+        CMD_DOMAIN: ${HEDGEDOC_DOMAIN}
+        CMD_URL_ADDPORT: "false"
+        CMD_PROTOCOL_USESSL: "true"
+        CMD_SESSION_SECRET: ${HEDGEDOC_SESSION_SECRET}
+      volumes:
+        - uploads:/hedgedoc/public/uploads
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: postgres:18-alpine
+      environment:
+        POSTGRES_USER: hedgedoc
+        POSTGRES_PASSWORD: ${HEDGEDOC_DB_PASSWORD}
+        POSTGRES_DB: hedgedoc
+      volumes:
+        - db:/var/lib/postgresql
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U hedgedoc -d hedgedoc"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    uploads:
+    db:

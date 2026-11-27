@@ -1,0 +1,45 @@
+id: corteza
+name: Corteza
+category: Development
+description: Corteza low-code platform with PostgreSQL. Enter the public host name without a scheme, then open the site and complete the first admin setup.
+service: corteza
+port: 80
+expose: true
+image: cortezaproject/corteza
+image_tag: 2026.9.0
+env:
+  CORTEZA_DOMAIN: { description: Public host name without https://, secret: false }
+  CORTEZA_DB_PASSWORD: { description: Password for Corteza's PostgreSQL database, generate: true }
+  CORTEZA_JWT_SECRET: { description: Secret used to sign Corteza authentication tokens, generate: true }
+compose: |
+  services:
+    corteza:
+      image: cortezaproject/corteza:${IMAGE_TAG}
+      environment:
+        DOMAIN: ${CORTEZA_DOMAIN}
+        DOMAIN_WEBAPP: ${CORTEZA_DOMAIN}
+        DB_DSN: postgres://corteza:${CORTEZA_DB_PASSWORD}@db:5432/corteza?sslmode=disable
+        HTTP_WEBAPP_ENABLED: "true"
+        HTTP_SSL_TERMINATED: "true"
+        AUTH_JWT_SECRET: ${CORTEZA_JWT_SECRET}
+      volumes:
+        - data:/data
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: postgres:15-alpine
+      environment:
+        POSTGRES_USER: corteza
+        POSTGRES_PASSWORD: ${CORTEZA_DB_PASSWORD}
+        POSTGRES_DB: corteza
+      volumes:
+        - db:/var/lib/postgresql/data
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U corteza -d corteza"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    data:
+    db:

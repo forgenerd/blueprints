@@ -1,0 +1,28 @@
+id: tautulli
+name: Tautulli
+category: Analytics
+description: Tautulli monitors Plex activity, history and notifications. Connect your Plex server on first visit, then set an admin username and password in Web Interface settings.
+service: tautulli
+port: 8181
+expose: true
+image: tautulli/tautulli
+image_tag: v2.19.1
+env:
+  TZ: { value: 'UTC', description: Timezone used by Tautulli, secret: false }
+compose: |
+  services:
+    tautulli:
+      image: tautulli/tautulli:${IMAGE_TAG}
+      entrypoint: ["/bin/sh", "-c"]
+      command:
+        - |
+          if [ ! -f /config/config.ini ]; then
+            printf '%s\n' '[General]' 'http_proxy = 1' > /config/config.ini
+          fi
+          exec ./start.sh
+      environment:
+        TZ: ${TZ}
+      volumes:
+        - data:/config
+  volumes:
+    data:

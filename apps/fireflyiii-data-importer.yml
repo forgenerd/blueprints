@@ -1,0 +1,22 @@
+id: fireflyiii-data-importer
+name: Firefly III Data Importer
+category: Business
+description: Firefly III Data Importer for CSV and bank imports. Set the Firefly III URL, then create a personal access token if the importer asks for one.
+service: importer
+port: 8080
+expose: true
+image: fireflyiii/data-importer
+image_tag: version-2.3.5
+env:
+  FIREFLY_III_URL: { description: URL of the Firefly III instance to import into, secret: false }
+compose: |
+  services:
+    importer:
+      image: fireflyiii/data-importer:${IMAGE_TAG}
+      environment:
+        FIREFLY_III_URL: ${FIREFLY_III_URL}
+        TRUSTED_PROXIES: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+      volumes:
+        - data:/var/www/html/storage
+  volumes:
+    data:

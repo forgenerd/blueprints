@@ -1,0 +1,33 @@
+id: vitodeploy
+name: VitoDeploy
+category: Development
+description: VitoDeploy manages remote servers and deploys websites. Sign in with the administrator email and password supplied at deployment.
+service: vitodeploy
+port: 80
+expose: true
+image: vitodeploy/vito
+image_tag: '4.3.0'
+env:
+  VITODEPLOY_URL: { value: '{url}', description: Public URL of the VitoDeploy instance, secret: false }
+  VITODEPLOY_APP_KEY: { description: Laravel encryption key, generate: true }
+  VITODEPLOY_WS_SECRET: { description: Secret used to authenticate WebSocket broadcasts, generate: true }
+  VITODEPLOY_ADMIN_NAME: { value: 'admin', description: Name of the initial administrator, secret: false }
+  VITODEPLOY_ADMIN_EMAIL: { description: Email address of the initial administrator, secret: false }
+  VITODEPLOY_ADMIN_PASSWORD: { description: Password of the initial administrator, generate: true }
+compose: |
+  services:
+    vitodeploy:
+      image: vitodeploy/vito:${IMAGE_TAG}
+      environment:
+        APP_KEY: ${VITODEPLOY_APP_KEY}
+        APP_URL: ${VITODEPLOY_URL}
+        WS_BROADCAST_SECRET: ${VITODEPLOY_WS_SECRET}
+        NAME: ${VITODEPLOY_ADMIN_NAME}
+        EMAIL: ${VITODEPLOY_ADMIN_EMAIL}
+        PASSWORD: ${VITODEPLOY_ADMIN_PASSWORD}
+      volumes:
+        - storage:/var/www/html/storage
+        - plugins:/var/www/html/app/Vito/Plugins
+  volumes:
+    storage:
+    plugins:

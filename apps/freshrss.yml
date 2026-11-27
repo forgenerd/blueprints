@@ -1,0 +1,40 @@
+id: freshrss
+name: FreshRSS
+category: Productivity
+description: FreshRSS feed aggregator with persistent SQLite data. The admin account is created automatically with the generated password, then sign in as admin and change it.
+service: freshrss
+port: 80
+expose: true
+image: freshrss/freshrss
+image_tag: '1.31.0-alpine'
+env:
+  FRESHRSS_URL: { value: '{url}', description: Public URL used for feed links and API responses, secret: false }
+  FRESHRSS_ADMIN_PASSWORD: { description: Password for the initial admin account, generate: true }
+  FRESHRSS_API_PASSWORD: { description: API password for the initial admin account, generate: true }
+  TZ: { value: UTC, description: Timezone for feed refresh jobs, secret: false }
+  CRON_MIN: { value: '2,32', description: Minutes when the built-in feed refresh job runs, secret: false }
+compose: |
+  services:
+    freshrss:
+      image: freshrss/freshrss:${IMAGE_TAG}
+      environment:
+        TZ: ${TZ}
+        CRON_MIN: ${CRON_MIN}
+        TRUSTED_PROXY: 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16
+        FRESHRSS_INSTALL: |-
+          --api-enabled
+          --base-url ${FRESHRSS_URL}
+          --db-type sqlite
+          --default-user admin
+          --language en
+        FRESHRSS_USER: |-
+          --api-password ${FRESHRSS_API_PASSWORD}
+          --language en
+          --password ${FRESHRSS_ADMIN_PASSWORD}
+          --user admin
+      volumes:
+        - data:/var/www/FreshRSS/data
+        - extensions:/var/www/FreshRSS/extensions
+  volumes:
+    data:
+    extensions:

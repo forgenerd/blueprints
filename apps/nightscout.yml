@@ -1,0 +1,46 @@
+id: nightscout
+name: Nightscout
+category: Monitoring
+description: Nightscout continuous glucose monitor web service with MongoDB. Set up an uploader or API client after opening the site.
+service: nightscout
+port: 1337
+expose: true
+image: nightscout/cgm-remote-monitor
+image_tag: 15.0.9
+env:
+  NIGHTSCOUT_URL: { value: '{url}', description: Public URL of the Nightscout site, secret: false }
+  API_SECRET: { description: Secret used to authenticate Nightscout clients, generate: true }
+  MONGO_PASSWORD: { description: Password for Nightscout's MongoDB account, generate: true }
+compose: |
+  services:
+    nightscout:
+      image: nightscout/cgm-remote-monitor:${IMAGE_TAG}
+      environment:
+        MONGO_CONNECTION: mongodb://root:${MONGO_PASSWORD}@mongo:27017/nightscout?authSource=admin
+        API_SECRET: ${API_SECRET}
+        BASE_URL: ${NIGHTSCOUT_URL}
+        DISPLAY_UNITS: mg/dl
+        AUTH_DEFAULT_ROLES: denied
+        NIGHTSCOUT_HOSTNAME: 0.0.0.0
+        INSECURE_USE_HTTP: "true"
+        TRUST_PROXY: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+      depends_on:
+        mongo:
+          condition: service_healthy
+    mongo:
+      image: mongo:8
+      environment:
+        MONGO_INITDB_ROOT_USERNAME: root
+        MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD}
+      volumes:
+        - mongo-data:/data/db
+        - mongo-config:/data/configdb
+      healthcheck:
+        test: ["CMD-SHELL", "mongosh --quiet --username root --password \"$${MONGO_INITDB_ROOT_PASSWORD}\" --authenticationDatabase admin --eval \"db.adminCommand({ ping: 1 }).ok\""]
+        interval: 5s
+        timeout: 5s
+        retries: 20
+        start_period: 20s
+  volumes:
+    mongo-data:
+    mongo-config:

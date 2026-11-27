@@ -1,0 +1,33 @@
+id: backrest
+name: Backrest
+category: Files
+description: Backrest provides a web UI and scheduler for restic backups. Create the admin account on first visit, then add a repository and plan for files in its persistent /userdata volume.
+service: backrest
+port: 9898
+expose: true
+image: garethgeorge/backrest
+image_tag: v1.14.1
+compose: |
+  services:
+    backrest:
+      image: garethgeorge/backrest:${IMAGE_TAG}
+      hostname: backrest
+      environment:
+        BACKREST_DATA: /data
+        BACKREST_CONFIG: /config/config.json
+        XDG_CACHE_HOME: /cache
+        TMPDIR: /tmp
+      volumes:
+        - data:/data
+        - config:/config
+        - cache:/cache
+        - tmp:/tmp
+        - rclone:/root/.config/rclone
+        - userdata:/userdata
+  volumes:
+    data:
+    config:
+    cache:
+    tmp:
+    rclone:
+    userdata:

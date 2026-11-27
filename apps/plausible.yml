@@ -1,0 +1,63 @@
+id: plausible
+name: Plausible
+category: Analytics
+description: Privacy-focused web analytics with PostgreSQL and ClickHouse. Visit the app to create the first user and then add a site.
+service: plausible
+port: 8000
+expose: true
+image: ghcr.io/plausible/community-edition
+image_tag: v3.2.2
+env:
+  PLAUSIBLE_URL: { value: '{url}', description: Public URL of Plausible, secret: false }
+  PLAUSIBLE_SECRET_KEY: { description: Secret key for Plausible sessions, generate: true }
+  PLAUSIBLE_DB_PASSWORD: { description: Password for Plausible's PostgreSQL database, generate: true }
+compose: |
+  services:
+    plausible:
+      image: ghcr.io/plausible/community-edition:${IMAGE_TAG}
+      command: sh -c "/entrypoint.sh db createdb && /entrypoint.sh db migrate && /entrypoint.sh run"
+      environment:
+        TMPDIR: /var/lib/plausible/tmp
+        BASE_URL: ${PLAUSIBLE_URL}
+        SECRET_KEY_BASE: ${PLAUSIBLE_SECRET_KEY}
+        DATABASE_URL: postgresql://plausible:${PLAUSIBLE_DB_PASSWORD}@db:5432/plausible
+        CLICKHOUSE_DATABASE_URL: http://events-db:8123/plausible_events_db
+      volumes:
+        - data:/var/lib/plausible
+      depends_on:
+        db:
+          condition: service_healthy
+        events-db:
+          condition: service_healthy
+    db:
+      image: postgres:16-alpine
+      environment:
+        POSTGRES_DB: plausible
+        POSTGRES_USER: plausible
+        POSTGRES_PASSWORD: ${PLAUSIBLE_DB_PASSWORD}
+      volumes:
+        - db:/var/lib/postgresql/data
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U plausible -d plausible"]
+        interval: 5s
+        timeout: 3s
+        retries: 30
+        start_period: 20s
+    events-db:
+      image: clickhouse/clickhouse-server:24.12-alpine
+      environment:
+        CLICKHOUSE_SKIP_USER_SETUP: "1"
+      volumes:
+        - event-data:/var/lib/clickhouse
+        - event-logs:/var/log/clickhouse-server
+      healthcheck:
+        test: ["CMD-SHELL", "wget --no-verbose --tries=1 -O - http://127.0.0.1:8123/ping >/dev/null 2>&1"]
+        interval: 10s
+        timeout: 5s
+        retries: 30
+        start_period: 1m
+  volumes:
+    data:
+    db:
+    event-data:
+    event-logs:

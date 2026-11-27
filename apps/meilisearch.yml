@@ -1,0 +1,23 @@
+id: meilisearch
+name: Meilisearch
+category: Databases
+description: Meilisearch 1.58 search engine with a master key and a persistent volume. Other apps connect at <app-name>:7700.
+service: meilisearch
+port: 7700
+image: getmeili/meilisearch
+image_tag: v1.58
+env:
+  MEILI_MASTER_KEY: { description: Master key that protects the API, generate: true }
+connection: http://{host}:7700
+compose: |
+  services:
+    meilisearch:
+      image: getmeili/meilisearch:${IMAGE_TAG}
+      environment:
+        MEILI_MASTER_KEY: ${MEILI_MASTER_KEY}
+        MEILI_ENV: production
+        MEILI_NO_ANALYTICS: "true"
+      volumes:
+        - data:/meili_data
+  volumes:
+    data:

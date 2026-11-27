@@ -1,0 +1,59 @@
+id: akaunting
+name: Akaunting
+category: Business
+description: Akaunting accounting app with MariaDB. First deploy runs setup with generated admin credentials, set AKAUNTING_SETUP to false before later redeploys.
+service: akaunting
+port: 80
+expose: true
+image: akaunting/akaunting
+image_tag: '3.3.2'
+env:
+  AKAUNTING_URL: { value: '{url}', description: Public URL of Akaunting, secret: false }
+  AKAUNTING_SETUP: { value: 'true', description: 'Run the initial setup once, then change to false', secret: false }
+  AKAUNTING_DB_PASSWORD: { description: Password for Akaunting's database user, generate: true }
+  AKAUNTING_DB_ROOT_PASSWORD: { description: Password for the database root account, generate: true }
+  AKAUNTING_COMPANY_NAME: { value: 'My Company', description: Initial company name, secret: false }
+  AKAUNTING_COMPANY_EMAIL: { description: Initial company email address, secret: false }
+  AKAUNTING_ADMIN_EMAIL: { description: Initial administrator email address, secret: false }
+  AKAUNTING_ADMIN_PASSWORD: { description: Initial administrator password, generate: true }
+compose: |
+  services:
+    akaunting:
+      image: akaunting/akaunting:${IMAGE_TAG}
+      environment:
+        APP_URL: ${AKAUNTING_URL}
+        LOCALE: en-US
+        DB_HOST: db
+        DB_PORT: "3306"
+        DB_NAME: akaunting
+        DB_USERNAME: akaunting
+        DB_PASSWORD: ${AKAUNTING_DB_PASSWORD}
+        DB_PREFIX: aka_
+        COMPANY_NAME: ${AKAUNTING_COMPANY_NAME}
+        COMPANY_EMAIL: ${AKAUNTING_COMPANY_EMAIL}
+        ADMIN_EMAIL: ${AKAUNTING_ADMIN_EMAIL}
+        ADMIN_PASSWORD: ${AKAUNTING_ADMIN_PASSWORD}
+        AKAUNTING_SETUP: ${AKAUNTING_SETUP}
+      volumes:
+        - data:/var/www/html
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: mariadb:11.8
+      environment:
+        MARIADB_DATABASE: akaunting
+        MARIADB_USER: akaunting
+        MARIADB_PASSWORD: ${AKAUNTING_DB_PASSWORD}
+        MARIADB_ROOT_PASSWORD: ${AKAUNTING_DB_ROOT_PASSWORD}
+      volumes:
+        - db:/var/lib/mysql
+      healthcheck:
+        test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+        interval: 5s
+        timeout: 3s
+        retries: 30
+        start_period: 20s
+  volumes:
+    data:
+    db:

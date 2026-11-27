@@ -1,0 +1,13 @@
+id: pgweb
+name: Pgweb
+category: Admin tools
+description: Web-based PostgreSQL database browser. Open it and enter a PostgreSQL connection on the first visit.
+service: pgweb
+port: 8081
+expose: true
+image: sosedoff/pgweb
+image_tag: '0.17.0'
+compose: |
+  services:
+    pgweb:
+      image: sosedoff/pgweb:${IMAGE_TAG}

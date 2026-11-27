@@ -1,0 +1,55 @@
+id: leantime
+name: Leantime
+category: Productivity
+description: Leantime project management with MySQL. Open /install on the app's domain to complete setup and create the first account.
+service: leantime
+port: 8080
+expose: true
+image: leantime/leantime
+image_tag: 3.17.0
+env:
+  LEANTIME_URL: { value: '{url}', description: Public URL of Leantime, secret: false }
+  LEANTIME_DB_PASSWORD: { description: Password for Leantime's MySQL user, generate: true }
+  LEANTIME_DB_ROOT_PASSWORD: { description: Password for the MySQL root account, generate: true }
+  LEANTIME_SESSION_PASSWORD: { description: Secret used to protect Leantime sessions, generate: true }
+compose: |
+  services:
+    leantime:
+      image: leantime/leantime:${IMAGE_TAG}
+      environment:
+        LEAN_APP_URL: ${LEANTIME_URL}
+        LEAN_DB_HOST: db
+        LEAN_DB_USER: leantime
+        LEAN_DB_PASSWORD: ${LEANTIME_DB_PASSWORD}
+        LEAN_DB_DATABASE: leantime
+        LEAN_SESSION_PASSWORD: ${LEANTIME_SESSION_PASSWORD}
+        LEAN_DEFAULT_TIMEZONE: UTC
+      volumes:
+        - public-userfiles:/var/www/html/public/userfiles
+        - userfiles:/var/www/html/userfiles
+        - plugins:/var/www/html/app/Plugins
+        - logs:/var/www/html/storage/logs
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: mysql:8.4
+      command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+      environment:
+        MYSQL_DATABASE: leantime
+        MYSQL_USER: leantime
+        MYSQL_PASSWORD: ${LEANTIME_DB_PASSWORD}
+        MYSQL_ROOT_PASSWORD: ${LEANTIME_DB_ROOT_PASSWORD}
+      volumes:
+        - db:/var/lib/mysql
+      healthcheck:
+        test: ["CMD-SHELL", "MYSQL_PWD=\"$${MYSQL_ROOT_PASSWORD}\" mysqladmin ping -h 127.0.0.1 -uroot --silent"]
+        interval: 5s
+        timeout: 3s
+        retries: 30
+  volumes:
+    public-userfiles:
+    userfiles:
+    plugins:
+    logs:
+    db:

@@ -1,0 +1,34 @@
+id: foundryvtt
+name: Foundry Virtual Tabletop
+category: Games
+description: Foundry VTT server for browser-based tabletop sessions. A purchased license and account are required; set the public hostname and use the generated admin key on first visit.
+service: foundryvtt
+port: 30000
+expose: true
+image: felddy/foundryvtt
+image_tag: '14.370.1'
+env:
+  FOUNDRY_USERNAME: { description: Foundry account username or email used to download the application }
+  FOUNDRY_PASSWORD: { description: Foundry account password used to download the application }
+  FOUNDRY_ADMIN_KEY: { description: Admin key required on first visit, generate: true }
+  FOUNDRY_HOSTNAME: { description: Public hostname without https:// for invitation links, secret: false }
+  FOUNDRY_PROXY_SSL: { value: 'true', description: Tell Foundry that HTTPS terminates at the reverse proxy, secret: false }
+  FOUNDRY_MINIFY_STATIC_FILES: { value: 'true', description: Serve minified static files, secret: false }
+  FOUNDRY_TELEMETRY: { value: 'false', description: Disable anonymous telemetry, secret: false }
+compose: |
+  services:
+    foundryvtt:
+      image: felddy/foundryvtt:${IMAGE_TAG}
+      hostname: foundryvtt
+      environment:
+        FOUNDRY_USERNAME: ${FOUNDRY_USERNAME}
+        FOUNDRY_PASSWORD: ${FOUNDRY_PASSWORD}
+        FOUNDRY_ADMIN_KEY: ${FOUNDRY_ADMIN_KEY}
+        FOUNDRY_HOSTNAME: ${FOUNDRY_HOSTNAME}
+        FOUNDRY_PROXY_SSL: ${FOUNDRY_PROXY_SSL}
+        FOUNDRY_MINIFY_STATIC_FILES: ${FOUNDRY_MINIFY_STATIC_FILES}
+        FOUNDRY_TELEMETRY: ${FOUNDRY_TELEMETRY}
+      volumes:
+        - data:/data
+  volumes:
+    data:

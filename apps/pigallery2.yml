@@ -1,0 +1,25 @@
+id: pigallery2
+name: PiGallery2
+category: Media
+description: Directory-first photo gallery. On first visit, sign in with admin/admin, change the password, and add media under /app/data/images.
+service: pigallery2
+port: 80
+expose: true
+image: bpatrik/pigallery2
+image_tag: '3.8.0'
+compose: |
+  services:
+    pigallery2:
+      image: bpatrik/pigallery2:${IMAGE_TAG}
+      environment:
+        NODE_ENV: production
+      volumes:
+        - config:/app/data/config
+        - db:/app/data/db
+        - images:/app/data/images
+        - tmp:/app/data/tmp
+  volumes:
+    config:
+    db:
+    images:
+    tmp:

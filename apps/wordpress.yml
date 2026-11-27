@@ -1,0 +1,44 @@
+id: wordpress
+name: WordPress
+category: Websites
+description: WordPress 6 with its own MariaDB. Finish the setup wizard on the app's domain.
+service: wordpress
+port: 80
+expose: true
+image: wordpress
+image_tag: 6-apache
+env:
+  WORDPRESS_DB_PASSWORD: { description: Password for WordPress's database user, generate: true }
+  WORDPRESS_DB_ROOT_PASSWORD: { description: Password for the database root account, generate: true }
+compose: |
+  services:
+    wordpress:
+      image: wordpress:${IMAGE_TAG}
+      environment:
+        WORDPRESS_DB_HOST: db
+        WORDPRESS_DB_USER: wordpress
+        WORDPRESS_DB_PASSWORD: ${WORDPRESS_DB_PASSWORD}
+        WORDPRESS_DB_NAME: wordpress
+      volumes:
+        - html:/var/www/html
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: mariadb:11.8
+      environment:
+        MARIADB_USER: wordpress
+        MARIADB_PASSWORD: ${WORDPRESS_DB_PASSWORD}
+        MARIADB_DATABASE: wordpress
+        MARIADB_ROOT_PASSWORD: ${WORDPRESS_DB_ROOT_PASSWORD}
+      volumes:
+        - db:/var/lib/mysql
+      healthcheck:
+        test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+        interval: 5s
+        timeout: 3s
+        retries: 30
+        start_period: 20s
+  volumes:
+    html:
+    db:

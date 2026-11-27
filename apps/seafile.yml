@@ -1,0 +1,78 @@
+id: seafile
+name: Seafile
+category: Files
+description: Seafile 14 file sync and sharing with MariaDB and Redis. Enter the public hostname, then sign in with the generated initial administrator credentials.
+service: seafile
+port: 80
+expose: true
+image: seafileltd/seafile-mc
+image_tag: 14.0.11
+env:
+  SEAFILE_SERVER_HOSTNAME: { description: 'Public hostname only for Seafile, without https://, for example files.example.com', secret: false }
+  SEAFILE_MYSQL_DB_PASSWORD: { description: Password for Seafile's database user, generate: true }
+  INIT_SEAFILE_MYSQL_ROOT_PASSWORD: { description: Password for the MariaDB root account during initialization, generate: true }
+  INIT_SEAFILE_ADMIN_EMAIL: { value: admin@example.com, description: Initial Seafile administrator email, secret: false }
+  INIT_SEAFILE_ADMIN_PASSWORD: { description: Initial Seafile administrator password, generate: true }
+  JWT_PRIVATE_KEY: { description: Key used by Seafile for signed tokens, generate: true }
+  SEAFILE_REDIS_PASSWORD: { description: Password for Seafile's internal Redis cache, generate: true }
+compose: |
+  services:
+    seafile:
+      image: seafileltd/seafile-mc:${IMAGE_TAG}
+      environment:
+        SEAFILE_MYSQL_DB_HOST: db
+        SEAFILE_MYSQL_DB_PORT: "3306"
+        SEAFILE_MYSQL_DB_USER: seafile
+        SEAFILE_MYSQL_DB_PASSWORD: ${SEAFILE_MYSQL_DB_PASSWORD}
+        INIT_SEAFILE_MYSQL_ROOT_PASSWORD: ${INIT_SEAFILE_MYSQL_ROOT_PASSWORD}
+        SEAFILE_MYSQL_DB_CCNET_DB_NAME: ccnet_db
+        SEAFILE_MYSQL_DB_SEAFILE_DB_NAME: seafile_db
+        SEAFILE_MYSQL_DB_SEAHUB_DB_NAME: seahub_db
+        INIT_SEAFILE_ADMIN_EMAIL: ${INIT_SEAFILE_ADMIN_EMAIL}
+        INIT_SEAFILE_ADMIN_PASSWORD: ${INIT_SEAFILE_ADMIN_PASSWORD}
+        SEAFILE_SERVER_HOSTNAME: ${SEAFILE_SERVER_HOSTNAME}
+        SEAFILE_SERVER_PROTOCOL: https
+        TIME_ZONE: Etc/UTC
+        JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY}
+        CACHE_PROVIDER: redis
+        REDIS_HOST: redis
+        REDIS_PORT: "6379"
+        REDIS_PASSWORD: ${SEAFILE_REDIS_PASSWORD}
+        ENABLE_SEADOC: "false"
+      volumes:
+        - data:/shared
+      depends_on:
+        db:
+          condition: service_healthy
+        redis:
+          condition: service_healthy
+    db:
+      image: mariadb:10.11.19
+      environment:
+        MYSQL_ROOT_PASSWORD: ${INIT_SEAFILE_MYSQL_ROOT_PASSWORD}
+        MYSQL_LOG_CONSOLE: "true"
+        MARIADB_AUTO_UPGRADE: "1"
+      volumes:
+        - db:/var/lib/mysql
+      healthcheck:
+        test: ["CMD", "/usr/local/bin/healthcheck.sh", "--connect", "--mariadbupgrade", "--innodb_initialized"]
+        interval: 20s
+        start_period: 30s
+        timeout: 5s
+        retries: 10
+    redis:
+      image: redis:8.12.0
+      environment:
+        REDIS_PASSWORD: ${SEAFILE_REDIS_PASSWORD}
+      command: ["/bin/sh", "-c", "exec redis-server --requirepass \"$${REDIS_PASSWORD}\" --appendonly yes"]
+      volumes:
+        - redis:/data
+      healthcheck:
+        test: ["CMD-SHELL", "redis-cli --no-auth-warning -a \"$${REDIS_PASSWORD}\" ping"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    data:
+    db:
+    redis:

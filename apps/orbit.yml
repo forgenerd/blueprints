@@ -1,0 +1,117 @@
+id: orbit
+name: Orbit
+category: Productivity
+description: Orbit realtime issues, projects, sprints and docs with an OAuth MCP endpoint. Provide an S3-compatible bucket, then create the workspace on first visit.
+service: gateway
+port: 3000
+expose: true
+image: ghcr.io/noveum/orbit-gateway
+image_tag: '2026.09.24'
+env:
+  ORBIT_URL: { value: '{url}', description: Public HTTPS URL for Orbit, secret: false }
+  ORBIT_DB_PASSWORD: { description: Password for Orbit's PostgreSQL database, generate: true }
+  ORBIT_REDIS_PASSWORD: { description: Password for Orbit's Valkey cache, generate: true }
+  ORBIT_AUTH_SECRET: { description: Secret used to sign Orbit sessions, generate: true }
+  ORBIT_CRON_SECRET: { description: Secret used by Orbit's scheduler, generate: true }
+  ORBIT_S3_ENDPOINT: { description: Public S3-compatible endpoint for Orbit uploads, secret: false }
+  ORBIT_S3_BUCKET: { value: orbit-uploads, description: S3 bucket for Orbit uploads, secret: false }
+  ORBIT_S3_REGION: { value: us-east-1, description: S3 region, secret: false }
+  ORBIT_S3_ACCESS_KEY_ID: { description: S3 access key ID, secret: false }
+  ORBIT_S3_SECRET_ACCESS_KEY: { description: S3 secret access key }
+compose: |
+  services:
+    gateway:
+      image: ghcr.io/noveum/orbit-gateway:${IMAGE_TAG}
+      environment:
+        ORBIT_TRUSTED_PROXIES: private_ranges
+        ORBIT_WEB_UPSTREAM: web:3000
+        ORBIT_REALTIME_UPSTREAM: realtime:3100
+      depends_on:
+        web:
+          condition: service_started
+        realtime:
+          condition: service_started
+    web:
+      image: ghcr.io/noveum/orbit-runtime:${IMAGE_TAG}
+      environment:
+        DATABASE_URL: postgres://orbit:${ORBIT_DB_PASSWORD}@db:5432/orbit
+        DIRECT_URL: postgres://orbit:${ORBIT_DB_PASSWORD}@db:5432/orbit
+        DATABASE_PREPARED_STATEMENTS: "true"
+        REDIS_URL: redis://:${ORBIT_REDIS_PASSWORD}@cache:6379
+        BETTER_AUTH_SECRET: ${ORBIT_AUTH_SECRET}
+        BETTER_AUTH_URL: ${ORBIT_URL}
+        NEXT_PUBLIC_APP_URL: ${ORBIT_URL}
+        ORBIT_PASSWORD_AUTH: "true"
+        CRON_SECRET: ${ORBIT_CRON_SECRET}
+        ORBIT_SELF_HOSTED: "true"
+        S3_ENDPOINT: ${ORBIT_S3_ENDPOINT}
+        S3_REGION: ${ORBIT_S3_REGION}
+        S3_BUCKET: ${ORBIT_S3_BUCKET}
+        S3_ACCESS_KEY_ID: ${ORBIT_S3_ACCESS_KEY_ID}
+        S3_SECRET_ACCESS_KEY: ${ORBIT_S3_SECRET_ACCESS_KEY}
+      depends_on:
+        db:
+          condition: service_healthy
+        cache:
+          condition: service_healthy
+    realtime:
+      image: ghcr.io/noveum/orbit-runtime:${IMAGE_TAG}
+      command: ["node", "apps/web/realtime.mjs"]
+      environment:
+        DATABASE_URL: postgres://orbit:${ORBIT_DB_PASSWORD}@db:5432/orbit
+        DIRECT_URL: postgres://orbit:${ORBIT_DB_PASSWORD}@db:5432/orbit
+        DATABASE_PREPARED_STATEMENTS: "true"
+        REDIS_URL: redis://:${ORBIT_REDIS_PASSWORD}@cache:6379
+        BETTER_AUTH_SECRET: ${ORBIT_AUTH_SECRET}
+        BETTER_AUTH_URL: ${ORBIT_URL}
+        NEXT_PUBLIC_APP_URL: ${ORBIT_URL}
+        ORBIT_PASSWORD_AUTH: "true"
+        CRON_SECRET: ${ORBIT_CRON_SECRET}
+        ORBIT_SELF_HOSTED: "true"
+        S3_ENDPOINT: ${ORBIT_S3_ENDPOINT}
+        S3_REGION: ${ORBIT_S3_REGION}
+        S3_BUCKET: ${ORBIT_S3_BUCKET}
+        S3_ACCESS_KEY_ID: ${ORBIT_S3_ACCESS_KEY_ID}
+        S3_SECRET_ACCESS_KEY: ${ORBIT_S3_SECRET_ACCESS_KEY}
+      depends_on:
+        db:
+          condition: service_healthy
+        cache:
+          condition: service_healthy
+    scheduler:
+      image: ghcr.io/noveum/orbit-runtime:${IMAGE_TAG}
+      command: ["node", "apps/web/scheduler.mjs"]
+      environment:
+        CRON_SECRET: ${ORBIT_CRON_SECRET}
+        ORBIT_INTERNAL_URL: http://web:3000
+      depends_on:
+        web:
+          condition: service_started
+    db:
+      image: postgres:18-alpine
+      environment:
+        POSTGRES_USER: orbit
+        POSTGRES_PASSWORD: ${ORBIT_DB_PASSWORD}
+        POSTGRES_DB: orbit
+      volumes:
+        - db:/var/lib/postgresql
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U orbit -d orbit"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+    cache:
+      image: valkey/valkey:9-alpine
+      command: ["valkey-server", "--appendonly", "yes", "--requirepass", "${ORBIT_REDIS_PASSWORD}"]
+      environment:
+        VALKEY_PASSWORD: ${ORBIT_REDIS_PASSWORD}
+      volumes:
+        - cache:/data
+      healthcheck:
+        test: ["CMD-SHELL", "valkey-cli -a \"$${VALKEY_PASSWORD}\" ping"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    db:
+    cache:

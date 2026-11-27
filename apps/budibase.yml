@@ -1,0 +1,17 @@
+id: budibase
+name: Budibase
+category: Development
+description: Budibase is a low-code platform for internal apps, forms and workflows. Open it on first visit and complete the setup wizard.
+service: budibase
+port: 80
+expose: true
+image: budibase/budibase
+image_tag: v4.1.0
+compose: |
+  services:
+    budibase:
+      image: budibase/budibase:${IMAGE_TAG}
+      volumes:
+        - data:/data
+  volumes:
+    data:

@@ -1,0 +1,40 @@
+id: formio
+name: Form.io
+category: Development
+description: Form.io form builder and data API with MongoDB. Sign in with the generated admin credentials and change the password in the Admin resource.
+service: formio
+port: 3001
+expose: true
+image: formio/formio
+image_tag: 4.11.2
+env:
+  FORMIO_URL: { value: '{url}', description: Public URL of the Form.io instance, secret: false }
+  FORMIO_ADMIN_EMAIL: { value: admin@example.com, description: Initial Form.io administrator email, secret: false }
+  FORMIO_ADMIN_PASSWORD: { description: Initial Form.io administrator password, generate: true }
+  FORMIO_MONGO_PASSWORD: { description: Password for Form.io's MongoDB root account, generate: true }
+compose: |
+  services:
+    formio:
+      image: formio/formio:${IMAGE_TAG}
+      environment:
+        ROOT_EMAIL: ${FORMIO_ADMIN_EMAIL}
+        ROOT_PASSWORD: ${FORMIO_ADMIN_PASSWORD}
+        NODE_CONFIG: '{"mongo":"mongodb://formio:${FORMIO_MONGO_PASSWORD}@db:27017/formio?authSource=admin","protocol":"https","domain":"${FORMIO_URL}"}'
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: mongo:8
+      environment:
+        MONGO_INITDB_ROOT_USERNAME: formio
+        MONGO_INITDB_ROOT_PASSWORD: ${FORMIO_MONGO_PASSWORD}
+      volumes:
+        - db:/data/db
+      healthcheck:
+        test: ["CMD-SHELL", "mongosh --quiet --eval \"db.adminCommand('ping').ok\""]
+        interval: 5s
+        timeout: 5s
+        retries: 30
+        start_period: 20s
+  volumes:
+    db:

@@ -1,0 +1,25 @@
+id: heimdall
+name: Heimdall
+category: Productivity
+description: Heimdall application dashboard for organizing web links. Open it after deployment and add your application links.
+service: heimdall
+port: 80
+expose: true
+image: lscr.io/linuxserver/heimdall
+image_tag: v2.8.4-ls375
+env:
+  PUID: { value: '1000', description: User ID for files in the config volume, secret: false }
+  PGID: { value: '1000', description: Group ID for files in the config volume, secret: false }
+  TZ: { value: Etc/UTC, description: Container timezone, secret: false }
+compose: |
+  services:
+    heimdall:
+      image: lscr.io/linuxserver/heimdall:${IMAGE_TAG}
+      environment:
+        PUID: ${PUID}
+        PGID: ${PGID}
+        TZ: ${TZ}
+      volumes:
+        - config:/config
+  volumes:
+    config:

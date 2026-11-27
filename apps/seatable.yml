@@ -1,0 +1,80 @@
+id: seatable
+name: SeaTable
+category: Productivity
+description: SeaTable Developer Edition with MariaDB and Redis. Enter the public hostname and sign in with the generated initial administrator credentials.
+service: seatable
+port: 80
+expose: true
+image: seatable/seatable-developer
+image_tag: 6.2.1
+env:
+  SEATABLE_SERVER_HOSTNAME: { description: 'Public hostname only for SeaTable, without https://, for example tables.example.com', secret: false }
+  SEATABLE_ADMIN_EMAIL: { value: admin@example.com, description: Initial SeaTable administrator email, secret: false }
+  SEATABLE_ADMIN_PASSWORD: { description: Initial SeaTable administrator password, generate: true }
+  SEATABLE_DB_PASSWORD: { description: Password for SeaTable's MariaDB root account, generate: true }
+  SEATABLE_REDIS_PASSWORD: { description: Password for SeaTable's internal Redis cache, generate: true }
+  SEATABLE_JWT_PRIVATE_KEY: { description: Key used by SeaTable for signed tokens, generate: true }
+  SEATABLE_SECRET_KEY: { description: Secret used by SeaTable to sign sessions, generate: true }
+  TIME_ZONE: { value: UTC, description: Time zone used by SeaTable, secret: false }
+compose: |
+  services:
+    seatable:
+      image: seatable/seatable-developer:${IMAGE_TAG}
+      environment:
+        SEATABLE_MYSQL_DB_HOST: db
+        SEATABLE_MYSQL_DB_PORT: "3306"
+        SEATABLE_MYSQL_DB_USER: root
+        SEATABLE_MYSQL_DB_PASSWORD: ${SEATABLE_DB_PASSWORD}
+        INIT_SEATABLE_MYSQL_ROOT_PASSWORD: ${SEATABLE_DB_PASSWORD}
+        SEATABLE_MYSQL_DB_DTABLE_DB_NAME: dtable_db
+        SEATABLE_MYSQL_DB_CCNET_DB_NAME: ccnet_db
+        SEATABLE_MYSQL_DB_SEAFILE_DB_NAME: seafile_db
+        REDIS_HOST: redis
+        REDIS_PORT: "6379"
+        REDIS_PASSWORD: ${SEATABLE_REDIS_PASSWORD}
+        JWT_PRIVATE_KEY: ${SEATABLE_JWT_PRIVATE_KEY}
+        SECRET_KEY: ${SEATABLE_SECRET_KEY}
+        SEATABLE_SERVER_HOSTNAME: ${SEATABLE_SERVER_HOSTNAME}
+        SEATABLE_SERVER_PROTOCOL: https
+        SEATABLE_ADMIN_EMAIL: ${SEATABLE_ADMIN_EMAIL}
+        SEATABLE_ADMIN_PASSWORD: ${SEATABLE_ADMIN_PASSWORD}
+        TIME_ZONE: ${TIME_ZONE}
+      volumes:
+        - data:/shared
+      depends_on:
+        db:
+          condition: service_healthy
+        redis:
+          condition: service_healthy
+    db:
+      image: mariadb:11.8.9-noble
+      command: ["mariadbd", "--innodb_snapshot_isolation=OFF", "--max-allowed-packet=32M"]
+      environment:
+        MYSQL_ROOT_PASSWORD: ${SEATABLE_DB_PASSWORD}
+        MYSQL_LOG_CONSOLE: "true"
+        MARIADB_AUTO_UPGRADE: "1"
+        TZ: ${TIME_ZONE}
+      volumes:
+        - db:/var/lib/mysql
+      healthcheck:
+        test: ["CMD", "/usr/local/bin/healthcheck.sh", "--connect", "--mariadbupgrade", "--innodb_initialized"]
+        interval: 20s
+        start_period: 30s
+        timeout: 5s
+        retries: 10
+    redis:
+      image: redis:8.10.3-trixie
+      environment:
+        REDIS_PASSWORD: ${SEATABLE_REDIS_PASSWORD}
+      command: ["/bin/sh", "-c", "exec redis-server --requirepass \"$${REDIS_PASSWORD}\" --appendonly yes"]
+      volumes:
+        - redis:/data
+      healthcheck:
+        test: ["CMD-SHELL", "redis-cli --no-auth-warning -a \"$${REDIS_PASSWORD}\" ping"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    data:
+    db:
+    redis:

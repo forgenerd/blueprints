@@ -1,0 +1,77 @@
+id: outline
+name: Outline
+category: Productivity
+description: Outline team wiki with PostgreSQL, Valkey and local file storage. Create the workspace on first visit, then use the configured SMTP service for sign-in links.
+service: outline
+port: 3000
+expose: true
+image: outlinewiki/outline
+image_tag: '1.13.0'
+env:
+  OUTLINE_URL: { value: '{url}', description: Public URL of the Outline workspace, secret: false }
+  OUTLINE_SECRET_KEY: { description: Secret used to encrypt Outline sessions, generate: true }
+  OUTLINE_UTILS_SECRET: { description: Secret used by Outline utility and cron endpoints, generate: true }
+  OUTLINE_DB_PASSWORD: { description: Password for Outline's PostgreSQL database, generate: true }
+  OUTLINE_REDIS_PASSWORD: { description: Password for Outline's Valkey cache, generate: true }
+  OUTLINE_SMTP_SERVICE: { description: 'Nodemailer SMTP service name, for example gmail', secret: false }
+  OUTLINE_SMTP_USERNAME: { description: SMTP username for Outline sign-in emails }
+  OUTLINE_SMTP_PASSWORD: { description: SMTP password for Outline sign-in emails }
+  OUTLINE_SMTP_FROM_EMAIL: { description: Sender address for Outline sign-in emails, secret: false }
+compose: |
+  services:
+    outline:
+      image: outlinewiki/outline:${IMAGE_TAG}
+      environment:
+        NODE_ENV: production
+        URL: ${OUTLINE_URL}
+        PORT: "3000"
+        SECRET_KEY: ${OUTLINE_SECRET_KEY}
+        UTILS_SECRET: ${OUTLINE_UTILS_SECRET}
+        DATABASE_URL: postgres://outline:${OUTLINE_DB_PASSWORD}@db:5432/outline
+        PGSSLMODE: disable
+        REDIS_URL: redis://:${OUTLINE_REDIS_PASSWORD}@cache:6379
+        FILE_STORAGE: local
+        FILE_STORAGE_LOCAL_ROOT_DIR: /var/lib/outline/data
+        FORCE_HTTPS: "true"
+        PROXY_HEADERS_TRUSTED: "true"
+        WEB_CONCURRENCY: "1"
+        SMTP_SERVICE: ${OUTLINE_SMTP_SERVICE}
+        SMTP_USERNAME: ${OUTLINE_SMTP_USERNAME}
+        SMTP_PASSWORD: ${OUTLINE_SMTP_PASSWORD}
+        SMTP_FROM_EMAIL: ${OUTLINE_SMTP_FROM_EMAIL}
+      volumes:
+        - data:/var/lib/outline/data
+      depends_on:
+        db:
+          condition: service_healthy
+        cache:
+          condition: service_healthy
+    db:
+      image: postgres:18-alpine
+      environment:
+        POSTGRES_USER: outline
+        POSTGRES_PASSWORD: ${OUTLINE_DB_PASSWORD}
+        POSTGRES_DB: outline
+      volumes:
+        - db:/var/lib/postgresql
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U outline -d outline"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+    cache:
+      image: valkey/valkey:9-alpine
+      command: ["valkey-server", "--appendonly", "yes", "--requirepass", "${OUTLINE_REDIS_PASSWORD}"]
+      environment:
+        VALKEY_PASSWORD: ${OUTLINE_REDIS_PASSWORD}
+      volumes:
+        - cache:/data
+      healthcheck:
+        test: ["CMD-SHELL", "valkey-cli -a \"$${VALKEY_PASSWORD}\" ping"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    data:
+    db:
+    cache:

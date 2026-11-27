@@ -1,0 +1,53 @@
+id: firefly-iii
+name: Firefly III
+category: Business
+description: Firefly III personal finance manager with MariaDB. Open the app and create the first user account on the setup screen.
+service: firefly
+port: 8080
+expose: true
+image: fireflyiii/core
+image_tag: version-6.7.12
+env:
+  SITE_OWNER: { description: Email address of the Firefly III site owner, secret: false }
+  APP_URL: { value: '{url}', description: Public URL of the Firefly III instance, secret: false }
+  APP_KEY: { description: "Encrypts Firefly III sessions and data, keep it for restores", generate: true }
+  FIREFLY_DB_PASSWORD: { description: Password for Firefly III's database user, generate: true }
+  FIREFLY_DB_ROOT_PASSWORD: { description: Password for the MariaDB root account, generate: true }
+compose: |
+  services:
+    firefly:
+      image: fireflyiii/core:${IMAGE_TAG}
+      environment:
+        SITE_OWNER: ${SITE_OWNER}
+        APP_URL: ${APP_URL}
+        APP_KEY: ${APP_KEY}
+        TRUSTED_PROXIES: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+        DB_CONNECTION: mysql
+        DB_HOST: db
+        DB_PORT: 3306
+        DB_DATABASE: firefly
+        DB_USERNAME: firefly
+        DB_PASSWORD: ${FIREFLY_DB_PASSWORD}
+      volumes:
+        - upload:/var/www/html/storage/upload
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: mariadb:11.8
+      environment:
+        MARIADB_ROOT_PASSWORD: ${FIREFLY_DB_ROOT_PASSWORD}
+        MARIADB_DATABASE: firefly
+        MARIADB_USER: firefly
+        MARIADB_PASSWORD: ${FIREFLY_DB_PASSWORD}
+      volumes:
+        - db:/var/lib/mysql
+      healthcheck:
+        test: ["CMD-SHELL", "healthcheck.sh --connect --innodb_initialized"]
+        interval: 5s
+        timeout: 3s
+        retries: 30
+        start_period: 20s
+  volumes:
+    upload:
+    db:

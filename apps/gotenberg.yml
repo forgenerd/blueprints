@@ -1,0 +1,13 @@
+id: gotenberg
+name: Gotenberg
+category: Files
+description: Stateless HTTP API for converting web pages and office documents to PDF. Send multipart requests to its conversion endpoints; no setup wizard is required.
+service: gotenberg
+port: 3000
+expose: true
+image: gotenberg/gotenberg
+image_tag: '9.10.3'
+compose: |
+  services:
+    gotenberg:
+      image: gotenberg/gotenberg:${IMAGE_TAG}

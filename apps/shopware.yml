@@ -1,0 +1,70 @@
+id: shopware
+name: Shopware
+category: Business
+description: Shopware 6 ecommerce platform with MariaDB. Open /admin after startup and sign in with admin and the generated initial password.
+service: shopware
+port: 80
+expose: true
+image: shyim/shopware
+image_tag: 6.6.10.9-php8.2
+env:
+  SHOPWARE_URL: { value: '{url}', description: Public HTTPS URL of the shop, secret: false }
+  SHOPWARE_APP_SECRET: { description: Secret used to sign Shopware application data, generate: true }
+  SHOPWARE_INSTANCE_ID: { description: Unique Shopware instance identifier, generate: true }
+  SHOPWARE_DB_PASSWORD: { description: Password for the Shopware database user, generate: true }
+  SHOPWARE_ADMIN_PASSWORD: { description: Initial Shopware administrator password, generate: true }
+  SHOPWARE_DB_ROOT_PASSWORD: { description: Password for the MariaDB root account, generate: true }
+compose: |
+  services:
+    shopware:
+      image: shyim/shopware:${IMAGE_TAG}
+      environment:
+        APP_URL: ${SHOPWARE_URL}
+        APP_SECRET: ${SHOPWARE_APP_SECRET}
+        INSTANCE_ID: ${SHOPWARE_INSTANCE_ID}
+        DATABASE_HOST: db
+        DATABASE_PORT: "3306"
+        DATABASE_URL: mysql://shopware:${SHOPWARE_DB_PASSWORD}@db:3306/shopware
+        BLUE_GREEN_DEPLOYMENT: "0"
+        INSTALL_ADMIN_PASSWORD: ${SHOPWARE_ADMIN_PASSWORD}
+      volumes:
+        - state:/state
+        - plugins:/var/www/html/custom/plugins
+        - files:/var/www/html/files
+        - logs:/var/www/html/var/log
+        - theme:/var/www/html/public/theme
+        - media:/var/www/html/public/media
+        - bundles:/var/www/html/public/bundles
+        - sitemap:/var/www/html/public/sitemap
+        - thumbnail:/var/www/html/public/thumbnail
+        - jwt:/var/www/html/config/jwt
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: mariadb:11.8
+      environment:
+        MARIADB_DATABASE: shopware
+        MARIADB_USER: shopware
+        MARIADB_PASSWORD: ${SHOPWARE_DB_PASSWORD}
+        MARIADB_ROOT_PASSWORD: ${SHOPWARE_DB_ROOT_PASSWORD}
+      volumes:
+        - db:/var/lib/mysql
+      healthcheck:
+        test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+        interval: 10s
+        timeout: 5s
+        retries: 30
+        start_period: 30s
+  volumes:
+    state:
+    plugins:
+    files:
+    logs:
+    theme:
+    media:
+    bundles:
+    sitemap:
+    thumbnail:
+    jwt:
+    db:

@@ -1,0 +1,27 @@
+id: verdaccio
+name: Verdaccio
+category: Development
+description: Private npm registry with persistent package storage. Run npm login against the app URL before publishing packages.
+service: verdaccio
+port: 4873
+expose: true
+image: verdaccio/verdaccio
+image_tag: 7.1.2
+compose: |
+  services:
+    verdaccio:
+      image: verdaccio/verdaccio:${IMAGE_TAG}
+      volumes:
+        - storage:/verdaccio/storage
+        - conf:/verdaccio/conf
+        - plugins:/verdaccio/plugins
+      healthcheck:
+        test: ["CMD-SHELL", "wget --quiet --tries=1 --spider http://127.0.0.1:4873/-/ping || exit 1"]
+        interval: 30s
+        timeout: 5s
+        retries: 3
+        start_period: 10s
+  volumes:
+    storage:
+    conf:
+    plugins:

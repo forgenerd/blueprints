@@ -1,0 +1,22 @@
+id: qdrant
+name: Qdrant
+category: Databases
+description: Qdrant 1.20 vector database with an API key and a persistent volume. Other apps connect over HTTP at <app-name>:6333 or gRPC at <app-name>:6334.
+service: qdrant
+port: 6333
+image: qdrant/qdrant
+image_tag: v1.20.2
+env:
+  QDRANT__SERVICE__API_KEY: { description: API key required by Qdrant clients, generate: true }
+connection: http://{host}:6333
+compose: |
+  services:
+    qdrant:
+      image: qdrant/qdrant:${IMAGE_TAG}
+      environment:
+        QDRANT__SERVICE__API_KEY: ${QDRANT__SERVICE__API_KEY}
+        QDRANT__TELEMETRY_DISABLED: "true"
+      volumes:
+        - data:/qdrant/storage
+  volumes:
+    data:

@@ -1,0 +1,22 @@
+id: jupyter-lab
+name: JupyterLab
+category: Development
+description: JupyterLab notebook environment with persistent work files. Open the generated login token on first visit, then set a password in JupyterLab.
+service: jupyter
+port: 8888
+expose: true
+image: quay.io/jupyter/base-notebook
+image_tag: '2026-11-23'
+env:
+  JUPYTER_TOKEN: { description: Token for the first login, generate: true }
+compose: |
+  services:
+    jupyter:
+      image: quay.io/jupyter/base-notebook:${IMAGE_TAG}
+      environment:
+        JUPYTER_TOKEN: ${JUPYTER_TOKEN}
+        NOTEBOOK_ARGS: --ServerApp.trust_xheaders=True --ServerApp.allow_remote_access=True
+      volumes:
+        - work:/home/jovyan/work
+  volumes:
+    work:

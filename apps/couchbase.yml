@@ -1,0 +1,17 @@
+id: couchbase
+name: Couchbase
+category: Databases
+description: Couchbase Server 8 document database with persistent storage. Initialize the cluster through its 8091 Web Console before connecting clients.
+service: couchbase
+port: 8091
+image: couchbase
+image_tag: community-8.0.2
+connection: couchbase://{host}:8091
+compose: |
+  services:
+    couchbase:
+      image: couchbase:${IMAGE_TAG}
+      volumes:
+        - data:/opt/couchbase/var
+  volumes:
+    data:

@@ -1,0 +1,23 @@
+id: mssql
+name: Microsoft SQL Server
+category: Databases
+description: Microsoft SQL Server 2025 Developer Edition with persistent data. Connect internal clients at <app-name>:1433 using the generated sa password.
+service: mssql
+port: 1433
+image: mcr.microsoft.com/mssql/server
+image_tag: '2025-CU11-ubuntu-24.04'
+env:
+  MSSQL_SA_PASSWORD: { description: Password for SQL Server's sa account, generate: true }
+connection: sqlserver://sa:${MSSQL_SA_PASSWORD}@{host}:1433
+compose: |
+  services:
+    mssql:
+      image: mcr.microsoft.com/mssql/server:${IMAGE_TAG}
+      environment:
+        ACCEPT_EULA: "Y"
+        MSSQL_PID: Developer
+        MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD}
+      volumes:
+        - data:/var/opt/mssql
+  volumes:
+    data:

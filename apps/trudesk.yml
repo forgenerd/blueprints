@@ -1,0 +1,60 @@
+id: trudesk
+name: Trudesk
+category: Business
+description: Open-source help desk with MongoDB and optional Elasticsearch search. Open the setup page to create the first administrator account.
+service: trudesk
+port: 8118
+expose: true
+image: polonel/trudesk
+image_tag: '1.2.11'
+env:
+  TRUDESK_MONGO_PASSWORD: { description: Password for Trudesk's MongoDB root account, generate: true }
+compose: |
+  services:
+    trudesk:
+      image: polonel/trudesk:${IMAGE_TAG}
+      environment:
+        NODE_ENV: production
+        TRUDESK_DOCKER: "true"
+        TD_MONGODB_SERVER: mongo
+        TD_MONGODB_PORT: "27017"
+        TD_MONGODB_USERNAME: root
+        TD_MONGODB_PASSWORD: ${TRUDESK_MONGO_PASSWORD}
+        TD_MONGODB_DATABASE: trudesk
+        ELATICSEARCH_URI: http://elasticsearch:9200
+        USE_XFORWARDIP: "true"
+      volumes:
+        - uploads:/usr/src/trudesk/public/uploads
+        - backups:/usr/src/trudesk/backups
+      depends_on:
+        mongo:
+          condition: service_healthy
+        elasticsearch:
+          condition: service_started
+    mongo:
+      image: mongo:8
+      environment:
+        MONGO_INITDB_ROOT_USERNAME: root
+        MONGO_INITDB_ROOT_PASSWORD: ${TRUDESK_MONGO_PASSWORD}
+      volumes:
+        - mongo:/data/db
+      healthcheck:
+        test: ["CMD-SHELL", "mongosh --quiet --eval 'db.adminCommand({ ping: 1 }).ok'"]
+        interval: 5s
+        timeout: 5s
+        retries: 30
+        start_period: 20s
+    elasticsearch:
+      image: elasticsearch:8.19.26
+      environment:
+        discovery.type: single-node
+        xpack.security.enabled: "false"
+        xpack.security.http.ssl.enabled: "false"
+        ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+      volumes:
+        - elasticsearch:/usr/share/elasticsearch/data
+  volumes:
+    uploads:
+    backups:
+    mongo:
+    elasticsearch:

@@ -1,0 +1,39 @@
+id: flagsmith
+name: Flagsmith
+category: Development
+description: Flagsmith feature flag and remote configuration service with PostgreSQL. Choose Get Started on first visit to create the admin account.
+service: flagsmith
+port: 8000
+expose: true
+image: flagsmith/flagsmith
+image_tag: 2.295.2
+env:
+  FLAGSMITH_DB_PASSWORD: { description: Password for Flagsmith's PostgreSQL database, generate: true }
+  DJANGO_SECRET_KEY: { description: Secret used to sign Flagsmith sessions, generate: true }
+compose: |
+  services:
+    flagsmith:
+      image: flagsmith/flagsmith:${IMAGE_TAG}
+      environment:
+        DATABASE_URL: postgresql://flagsmith:${FLAGSMITH_DB_PASSWORD}@db:5432/flagsmith
+        DJANGO_ALLOWED_HOSTS: '*'
+        ENVIRONMENT: production
+        DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY}
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: postgres:18-alpine
+      environment:
+        POSTGRES_USER: flagsmith
+        POSTGRES_PASSWORD: ${FLAGSMITH_DB_PASSWORD}
+        POSTGRES_DB: flagsmith
+      volumes:
+        - db:/var/lib/postgresql
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U flagsmith -d flagsmith"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    db:

@@ -1,0 +1,125 @@
+id: redash
+name: Redash
+category: Analytics
+description: Redash analytics and dashboard service with PostgreSQL and Redis. Complete the setup wizard on first visit and create the initial admin account.
+service: redash
+port: 5000
+expose: true
+image: redash/redash
+image_tag: '26.9.0'
+env:
+  REDASH_HOST: { value: '{url}', description: Public URL used in Redash links and emails, secret: false }
+  REDASH_COOKIE_SECRET: { description: Secret for Redash sessions and cookies, generate: true }
+  REDASH_SECRET_KEY: { description: Secret used to encrypt data source settings, generate: true }
+  REDASH_DB_PASSWORD: { description: Password for Redash's PostgreSQL database, generate: true }
+compose: |
+  services:
+    redash:
+      image: redash/redash:${IMAGE_TAG}
+      command: server
+      environment:
+        REDASH_HOST: ${REDASH_HOST}
+        REDASH_COOKIE_SECRET: ${REDASH_COOKIE_SECRET}
+        REDASH_SECRET_KEY: ${REDASH_SECRET_KEY}
+        REDASH_DATABASE_URL: postgresql://redash:${REDASH_DB_PASSWORD}@db:5432/redash
+        REDASH_REDIS_URL: redis://redis:6379/0
+        REDASH_ENFORCE_CSRF: "true"
+        REDASH_COOKIES_SECURE: "true"
+        REDASH_PROXIES_COUNT: "1"
+      depends_on:
+        init:
+          condition: service_completed_successfully
+    init:
+      image: redash/redash:${IMAGE_TAG}
+      command: create_db
+      environment:
+        REDASH_HOST: ${REDASH_HOST}
+        REDASH_COOKIE_SECRET: ${REDASH_COOKIE_SECRET}
+        REDASH_SECRET_KEY: ${REDASH_SECRET_KEY}
+        REDASH_DATABASE_URL: postgresql://redash:${REDASH_DB_PASSWORD}@db:5432/redash
+        REDASH_REDIS_URL: redis://redis:6379/0
+        REDASH_ENFORCE_CSRF: "true"
+        REDASH_COOKIES_SECURE: "true"
+        REDASH_PROXIES_COUNT: "1"
+      depends_on:
+        db:
+          condition: service_healthy
+        redis:
+          condition: service_healthy
+    scheduler:
+      image: redash/redash:${IMAGE_TAG}
+      command: scheduler
+      environment:
+        REDASH_HOST: ${REDASH_HOST}
+        REDASH_COOKIE_SECRET: ${REDASH_COOKIE_SECRET}
+        REDASH_SECRET_KEY: ${REDASH_SECRET_KEY}
+        REDASH_DATABASE_URL: postgresql://redash:${REDASH_DB_PASSWORD}@db:5432/redash
+        REDASH_REDIS_URL: redis://redis:6379/0
+      depends_on:
+        init:
+          condition: service_completed_successfully
+    scheduled-worker:
+      image: redash/redash:${IMAGE_TAG}
+      command: worker
+      environment:
+        REDASH_HOST: ${REDASH_HOST}
+        REDASH_COOKIE_SECRET: ${REDASH_COOKIE_SECRET}
+        REDASH_SECRET_KEY: ${REDASH_SECRET_KEY}
+        REDASH_DATABASE_URL: postgresql://redash:${REDASH_DB_PASSWORD}@db:5432/redash
+        REDASH_REDIS_URL: redis://redis:6379/0
+        QUEUES: scheduled_queries,schemas
+        WORKERS_COUNT: "1"
+      depends_on:
+        init:
+          condition: service_completed_successfully
+    adhoc-worker:
+      image: redash/redash:${IMAGE_TAG}
+      command: worker
+      environment:
+        REDASH_HOST: ${REDASH_HOST}
+        REDASH_COOKIE_SECRET: ${REDASH_COOKIE_SECRET}
+        REDASH_SECRET_KEY: ${REDASH_SECRET_KEY}
+        REDASH_DATABASE_URL: postgresql://redash:${REDASH_DB_PASSWORD}@db:5432/redash
+        REDASH_REDIS_URL: redis://redis:6379/0
+        QUEUES: queries
+        WORKERS_COUNT: "2"
+      depends_on:
+        init:
+          condition: service_completed_successfully
+    worker:
+      image: redash/redash:${IMAGE_TAG}
+      command: worker
+      environment:
+        REDASH_HOST: ${REDASH_HOST}
+        REDASH_COOKIE_SECRET: ${REDASH_COOKIE_SECRET}
+        REDASH_SECRET_KEY: ${REDASH_SECRET_KEY}
+        REDASH_DATABASE_URL: postgresql://redash:${REDASH_DB_PASSWORD}@db:5432/redash
+        REDASH_REDIS_URL: redis://redis:6379/0
+        QUEUES: periodic,emails,default
+        WORKERS_COUNT: "1"
+      depends_on:
+        init:
+          condition: service_completed_successfully
+    redis:
+      image: redis:7-alpine
+      healthcheck:
+        test: ["CMD", "redis-cli", "ping"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+    db:
+      image: postgres:17-alpine
+      environment:
+        POSTGRES_USER: redash
+        POSTGRES_PASSWORD: ${REDASH_DB_PASSWORD}
+        POSTGRES_DB: redash
+      volumes:
+        - db:/var/lib/postgresql/data
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U redash -d redash"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+        start_period: 20s
+  volumes:
+    db:

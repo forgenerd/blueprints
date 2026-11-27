@@ -1,0 +1,47 @@
+id: ghost
+name: Ghost
+category: Websites
+description: Ghost 6 publishing platform with its own MySQL. Open /ghost on the app's domain to create the admin account; set up email in Ghost's settings.
+service: ghost
+port: 2368
+expose: true
+image: ghost
+image_tag: 6-alpine
+env:
+  GHOST_URL: { value: '{url}', description: Public URL of the site, secret: false }
+  GHOST_DB_PASSWORD: { description: Password for Ghost's database user, generate: true }
+  GHOST_DB_ROOT_PASSWORD: { description: Password for the database root account, generate: true }
+compose: |
+  services:
+    ghost:
+      image: ghost:${IMAGE_TAG}
+      environment:
+        url: ${GHOST_URL}
+        database__client: mysql
+        database__connection__host: db
+        database__connection__user: ghost
+        database__connection__password: ${GHOST_DB_PASSWORD}
+        database__connection__database: ghost
+      volumes:
+        - content:/var/lib/ghost/content
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: mysql:8.4
+      environment:
+        MYSQL_USER: ghost
+        MYSQL_PASSWORD: ${GHOST_DB_PASSWORD}
+        MYSQL_DATABASE: ghost
+        MYSQL_ROOT_PASSWORD: ${GHOST_DB_ROOT_PASSWORD}
+      volumes:
+        - db:/var/lib/mysql
+      healthcheck:
+        test: ["CMD-SHELL", "MYSQL_PWD=\"$${MYSQL_ROOT_PASSWORD}\" mysqladmin ping -h 127.0.0.1 -uroot --silent"]
+        interval: 5s
+        timeout: 3s
+        retries: 30
+        start_period: 20s
+  volumes:
+    content:
+    db:

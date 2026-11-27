@@ -1,0 +1,23 @@
+id: pyload
+name: pyLoad
+category: Media
+description: Lightweight download manager. Sign in with pyload / pyload on first visit, then change the password.
+service: pyload
+port: 8000
+expose: true
+image: lscr.io/linuxserver/pyload-ng
+image_tag: '0.5.0'
+compose: |
+  services:
+    pyload:
+      image: lscr.io/linuxserver/pyload-ng:${IMAGE_TAG}
+      environment:
+        PUID: "1000"
+        PGID: "1000"
+        TZ: Etc/UTC
+      volumes:
+        - config:/config
+        - downloads:/downloads
+  volumes:
+    config:
+    downloads:

@@ -1,0 +1,17 @@
+id: rethinkdb
+name: RethinkDB
+category: Databases
+description: RethinkDB realtime JSON database with persistent storage. Applications connect on port 28015; the HTTP admin UI stays private.
+service: rethinkdb
+port: 28015
+image: rethinkdb
+image_tag: 2.4.4-bookworm-slim
+connection: rethinkdb://{host}:28015
+compose: |
+  services:
+    rethinkdb:
+      image: rethinkdb:${IMAGE_TAG}
+      volumes:
+        - data:/data
+  volumes:
+    data:

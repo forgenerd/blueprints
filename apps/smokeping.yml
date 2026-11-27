@@ -1,0 +1,27 @@
+id: smokeping
+name: SmokePing
+category: Monitoring
+description: SmokePing records network latency and packet loss. Edit the Targets file in the config volume to choose the hosts it probes.
+service: smokeping
+port: 80
+expose: true
+image: lscr.io/linuxserver/smokeping
+image_tag: 2.9.0
+env:
+  PUID: { value: '1000', description: User ID used for persistent files, secret: false }
+  PGID: { value: '1000', description: Group ID used for persistent files, secret: false }
+  TZ: { value: UTC, description: Timezone for measurements and reports, secret: false }
+compose: |
+  services:
+    smokeping:
+      image: lscr.io/linuxserver/smokeping:${IMAGE_TAG}
+      environment:
+        PUID: ${PUID}
+        PGID: ${PGID}
+        TZ: ${TZ}
+      volumes:
+        - config:/config
+        - data:/data
+  volumes:
+    config:
+    data:

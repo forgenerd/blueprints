@@ -1,0 +1,17 @@
+id: cloudflare-tunnel
+name: Cloudflare Tunnel
+category: Security
+description: Cloudflare Tunnel connector for an existing tunnel. Provide its tunnel token, then configure public hostnames in the Cloudflare dashboard.
+service: cloudflare-tunnel
+port: 20241
+image: cloudflare/cloudflared
+image_tag: '2026.11.2'
+env:
+  TUNNEL_TOKEN: { description: Token for the Cloudflare Tunnel, secret: true }
+compose: |
+  services:
+    cloudflare-tunnel:
+      image: cloudflare/cloudflared:${IMAGE_TAG}
+      command: ["tunnel", "--no-autoupdate", "run"]
+      environment:
+        TUNNEL_TOKEN: ${TUNNEL_TOKEN}

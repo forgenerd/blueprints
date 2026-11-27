@@ -1,0 +1,85 @@
+id: grampsweb
+name: Gramps Web
+category: Productivity
+description: Gramps Web collaborative genealogy frontend with a Valkey worker. Complete the first-run wizard to create the owner account and import a family tree.
+service: grampsweb
+port: 5000
+expose: true
+image: ghcr.io/gramps-project/grampsweb
+image_tag: 26.11.3
+env:
+  GRAMPSWEB_BASE_URL: { value: '{url}', description: Public HTTPS URL used for links and web push, secret: false }
+  GRAMPSWEB_TREE: { value: 'Gramps Web', description: Initial family tree name, secret: false }
+  GRAMPSWEB_USER_DB_URI: { value: 'sqlite:////app/users/users.sqlite', description: Persistent SQLite URL for Gramps Web users, secret: false }
+  GRAMPSWEB_SECRET_KEY: { description: Flask signing key, generate: true }
+  GRAMPSWEB_PROXY_FIX_X_FOR: { value: '1', description: Number of trusted reverse proxies, secret: false }
+compose: |
+  services:
+    grampsweb:
+      image: ghcr.io/gramps-project/grampsweb:${IMAGE_TAG}
+      environment:
+        GRAMPSWEB_TREE: ${GRAMPSWEB_TREE}
+        GRAMPSWEB_BASE_URL: ${GRAMPSWEB_BASE_URL}
+        GRAMPSWEB_USER_DB_URI: ${GRAMPSWEB_USER_DB_URI}
+        GRAMPSWEB_SECRET_KEY: ${GRAMPSWEB_SECRET_KEY}
+        GRAMPSWEB_PROXY_FIX_X_FOR: ${GRAMPSWEB_PROXY_FIX_X_FOR}
+        GRAMPSWEB_CELERY_CONFIG__broker_url: redis://redis:6379/0
+        GRAMPSWEB_CELERY_CONFIG__result_backend: redis://redis:6379/0
+        GRAMPSWEB_RATELIMIT_STORAGE_URI: redis://redis:6379/1
+      depends_on:
+        redis:
+          condition: service_healthy
+      volumes:
+        - users:/app/users
+        - index:/app/indexdir
+        - thumbnail-cache:/app/thumbnail_cache
+        - cache:/app/cache
+        - secret:/app/secret
+        - db:/root/.gramps/grampsdb
+        - media:/app/media
+        - tmp:/tmp
+    grampsweb-worker:
+      image: ghcr.io/gramps-project/grampsweb:${IMAGE_TAG}
+      command: celery -A gramps_webapi.celery worker --loglevel=INFO --concurrency=2
+      environment:
+        GRAMPSWEB_TREE: ${GRAMPSWEB_TREE}
+        GRAMPSWEB_BASE_URL: ${GRAMPSWEB_BASE_URL}
+        GRAMPSWEB_USER_DB_URI: ${GRAMPSWEB_USER_DB_URI}
+        GRAMPSWEB_SECRET_KEY: ${GRAMPSWEB_SECRET_KEY}
+        GRAMPSWEB_PROXY_FIX_X_FOR: ${GRAMPSWEB_PROXY_FIX_X_FOR}
+        GRAMPSWEB_CELERY_CONFIG__broker_url: redis://redis:6379/0
+        GRAMPSWEB_CELERY_CONFIG__result_backend: redis://redis:6379/0
+        GRAMPSWEB_RATELIMIT_STORAGE_URI: redis://redis:6379/1
+      depends_on:
+        grampsweb:
+          condition: service_started
+        redis:
+          condition: service_healthy
+      volumes:
+        - users:/app/users
+        - index:/app/indexdir
+        - thumbnail-cache:/app/thumbnail_cache
+        - cache:/app/cache
+        - secret:/app/secret
+        - db:/root/.gramps/grampsdb
+        - media:/app/media
+        - tmp:/tmp
+    redis:
+      image: valkey/valkey:8-alpine
+      volumes:
+        - redis:/data
+      healthcheck:
+        test: ["CMD", "valkey-cli", "ping"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    users:
+    index:
+    thumbnail-cache:
+    cache:
+    secret:
+    db:
+    media:
+    tmp:
+    redis:

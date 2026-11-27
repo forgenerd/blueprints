@@ -1,0 +1,17 @@
+id: jenkins
+name: Jenkins
+category: Development
+description: Jenkins automation server with persistent home. Copy the initial administrator password from the logs, then finish the setup wizard.
+service: jenkins
+port: 8080
+expose: true
+image: jenkins/jenkins
+image_tag: 2.580.3-lts-jdk21
+compose: |
+  services:
+    jenkins:
+      image: jenkins/jenkins:${IMAGE_TAG}
+      volumes:
+        - data:/var/jenkins_home
+  volumes:
+    data:

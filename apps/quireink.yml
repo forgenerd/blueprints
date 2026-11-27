@@ -1,0 +1,27 @@
+id: quireink
+name: Quire Ink
+category: Websites
+description: Self-hosted Markdown blog with SQLite data and uploads. Open /setup and use the one-time link printed in the app log to claim the blog.
+service: quire
+port: 3000
+expose: true
+image: quireink/quireink
+image_tag: 2.2.23
+env:
+  QUIREINK_URL: { value: '{url}', description: Public URL of the blog, secret: false }
+compose: |
+  services:
+    quire:
+      image: quireink/quireink:${IMAGE_TAG}
+      environment:
+        SITE_URL: ${QUIREINK_URL}
+        DATA_DIR: /var/lib/quire/data
+        STORAGE_LOCAL_DIR: /var/lib/quire/uploads
+        HOST: 0.0.0.0
+        PORT: "3000"
+      volumes:
+        - data:/var/lib/quire/data
+        - uploads:/var/lib/quire/uploads
+  volumes:
+    data:
+    uploads:

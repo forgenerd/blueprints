@@ -1,0 +1,22 @@
+id: openvscode-server
+name: OpenVSCode Server
+category: Development
+description: OpenVSCode Server provides VS Code in a browser. Use the generated connection token when opening the app URL.
+service: openvscode-server
+port: 3000
+expose: true
+image: gitpod/openvscode-server
+image_tag: '1.105.1'
+env:
+  OPENVSCODE_TOKEN: { description: Token required to open the browser IDE, generate: true }
+compose: |
+  services:
+    openvscode-server:
+      image: gitpod/openvscode-server:${IMAGE_TAG}
+      command:
+        - --connection-token
+        - ${OPENVSCODE_TOKEN}
+      volumes:
+        - workspace:/home/workspace
+  volumes:
+    workspace:

@@ -1,0 +1,56 @@
+id: docmost
+name: Docmost
+category: Productivity
+description: Collaborative wiki and documentation app with PostgreSQL and Redis. Open it on first visit and create the administrator account.
+service: docmost
+port: 3000
+expose: true
+image: docmost/docmost
+image_tag: 0.98.0
+env:
+  DOCMOST_URL: { value: '{url}', description: Public URL of Docmost, secret: false }
+  DOCMOST_SECRET: { description: Secret used to protect sessions, generate: true }
+  DOCMOST_DB_PASSWORD: { description: Password for the Docmost database, generate: true }
+compose: |
+  services:
+    docmost:
+      image: docmost/docmost:${IMAGE_TAG}
+      environment:
+        APP_URL: ${DOCMOST_URL}
+        APP_SECRET: ${DOCMOST_SECRET}
+        DATABASE_URL: postgresql://docmost:${DOCMOST_DB_PASSWORD}@db:5432/docmost
+        REDIS_URL: redis://cache:6379
+      volumes:
+        - storage:/app/data/storage
+      depends_on:
+        db:
+          condition: service_healthy
+        cache:
+          condition: service_healthy
+    db:
+      image: postgres:18-alpine
+      environment:
+        POSTGRES_DB: docmost
+        POSTGRES_USER: docmost
+        POSTGRES_PASSWORD: ${DOCMOST_DB_PASSWORD}
+      volumes:
+        - db:/var/lib/postgresql
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U docmost -d docmost"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+    cache:
+      image: redis:8-alpine
+      command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+      volumes:
+        - cache:/data
+      healthcheck:
+        test: ["CMD", "redis-cli", "ping"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    storage:
+    db:
+    cache:

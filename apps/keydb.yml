@@ -1,0 +1,27 @@
+id: keydb
+name: KeyDB
+category: Databases
+description: KeyDB 6.3, a Redis-compatible in-memory database with append-only persistence and a password. Other apps connect at <app-name>:6379.
+service: keydb
+port: 6379
+image: eqalpha/keydb
+image_tag: alpine_x86_64_v6.3.4
+env:
+  KEYDB_PASSWORD: { description: Password required by KeyDB clients, generate: true }
+connection: redis://default:${KEYDB_PASSWORD}@{host}:6379
+compose: |
+  services:
+    keydb:
+      image: eqalpha/keydb:${IMAGE_TAG}
+      command: ["keydb-server", "/etc/keydb/keydb.conf", "--server-threads", "4", "--requirepass", "${KEYDB_PASSWORD}", "--appendonly", "yes"]
+      environment:
+        KEYDB_PASSWORD: ${KEYDB_PASSWORD}
+      volumes:
+        - data:/data
+      healthcheck:
+        test: ["CMD-SHELL", "keydb-cli -a \"$${KEYDB_PASSWORD}\" ping"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    data:

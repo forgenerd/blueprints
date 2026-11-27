@@ -1,0 +1,42 @@
+id: stirling-pdf
+name: Stirling-PDF
+category: Files
+description: Stirling-PDF browser PDF tools and API. Sign in with the generated admin password on first visit, then change it.
+service: stirling-pdf
+port: 8080
+expose: true
+image: stirlingtools/stirling-pdf
+image_tag: 3.5.0
+env:
+  STIRLING_PUBLIC_URL: { value: '{url}', description: Public HTTPS URL used in generated links, secret: false }
+  STIRLING_ADMIN_PASSWORD: { description: Initial password for the admin account, generate: true }
+compose: |
+  services:
+    stirling-pdf:
+      image: stirlingtools/stirling-pdf:${IMAGE_TAG}
+      environment:
+        SYSTEM_BACKENDURL: ${STIRLING_PUBLIC_URL}
+        SYSTEM_FRONTENDURL: ${STIRLING_PUBLIC_URL}
+        SECURITY_ENABLELOGIN: "true"
+        SECURITY_INITIALLOGIN_USERNAME: admin
+        SECURITY_INITIALLOGIN_PASSWORD: ${STIRLING_ADMIN_PASSWORD}
+      volumes:
+        - tessdata:/usr/share/tessdata
+        - configs:/configs
+        - custom-files:/customFiles
+        - logs:/logs
+        - pipeline:/pipeline
+        - storage:/storage
+      healthcheck:
+        test: ["CMD-SHELL", "curl -f http://localhost:8080/api/v1/info/status | grep -q 'UP'"]
+        interval: 15s
+        timeout: 10s
+        retries: 20
+        start_period: 45s
+  volumes:
+    tessdata:
+    configs:
+    custom-files:
+    logs:
+    pipeline:
+    storage:

@@ -1,0 +1,62 @@
+id: guacamole
+name: Apache Guacamole
+category: Admin tools
+description: Apache Guacamole browser-based remote desktop gateway with PostgreSQL and guacd. Open / after deployment and sign in with guacadmin / guacadmin, then change it.
+service: guacamole
+port: 8080
+expose: true
+image: guacamole/guacamole
+image_tag: 1.6.0
+env:
+  GUACAMOLE_DB_PASSWORD: { description: Password for Guacamole's PostgreSQL user, generate: true }
+compose: |
+  services:
+    guacamole:
+      image: guacamole/guacamole:${IMAGE_TAG}
+      environment:
+        GUACD_HOSTNAME: guacd
+        POSTGRESQL_HOSTNAME: db
+        POSTGRESQL_PORT: "5432"
+        POSTGRESQL_DATABASE: guacamole
+        POSTGRESQL_USERNAME: guacamole
+        POSTGRESQL_PASSWORD: ${GUACAMOLE_DB_PASSWORD}
+        WEBAPP_CONTEXT: ROOT
+        REMOTE_IP_VALVE_ENABLED: "true"
+        PROXY_ALLOWED_IPS_REGEX: '10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2[0-9]|3[01])\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}'
+        PROXY_IP_HEADER: X-Forwarded-For
+        PROXY_PROTOCOL_HEADER: X-Forwarded-Proto
+      depends_on:
+        db:
+          condition: service_healthy
+        guacd:
+          condition: service_started
+      volumes:
+        - initdb:/opt/guacamole/extensions/guacamole-auth-jdbc/postgresql/schema:ro
+    schema:
+      image: guacamole/guacamole:${IMAGE_TAG}
+      entrypoint: ["/bin/true"]
+      volumes:
+        - initdb:/opt/guacamole/extensions/guacamole-auth-jdbc/postgresql/schema
+    guacd:
+      image: guacamole/guacd:${IMAGE_TAG}
+    db:
+      image: postgres:18-alpine
+      environment:
+        POSTGRES_USER: guacamole
+        POSTGRES_PASSWORD: ${GUACAMOLE_DB_PASSWORD}
+        POSTGRES_DB: guacamole
+      volumes:
+        - db:/var/lib/postgresql
+        - initdb:/docker-entrypoint-initdb.d:ro
+      depends_on:
+        schema:
+          condition: service_completed_successfully
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U guacamole -d guacamole"]
+        interval: 5s
+        timeout: 3s
+        retries: 30
+        start_period: 20s
+  volumes:
+    initdb:
+    db:

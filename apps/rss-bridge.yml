@@ -1,0 +1,17 @@
+id: rss-bridge
+name: RSS-Bridge
+category: Websites
+description: RSS-Bridge generates RSS and Atom feeds for websites without them. Add bridges or configuration files under its persistent config directory when needed.
+service: rss-bridge
+port: 80
+expose: true
+image: rssbridge/rss-bridge
+image_tag: '2026-09-30'
+compose: |
+  services:
+    rss-bridge:
+      image: rssbridge/rss-bridge:${IMAGE_TAG}
+      volumes:
+        - config:/config
+  volumes:
+    config:

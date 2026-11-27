@@ -1,0 +1,51 @@
+id: polis
+name: Ory Polis
+category: Security
+description: Ory Polis, formerly BoxyHQ Jackson, provides SAML and OIDC SSO plus SCIM directory sync. Sign in to the admin portal with the configured admin credentials.
+service: polis
+port: 5225
+expose: true
+image: boxyhq/jackson
+image_tag: 26.2.0
+env:
+  POLIS_URL: { value: '{url}', description: Public URL of Ory Polis, secret: false }
+  POLIS_API_KEYS: { description: API keys accepted by the SSO and directory sync APIs, generate: true }
+  POLIS_DB_PASSWORD: { description: Password for Ory Polis's PostgreSQL user, generate: true }
+  POLIS_DB_ENCRYPTION_KEY: { description: Key used to encrypt Ory Polis data at rest, generate: true }
+  POLIS_NEXTAUTH_SECRET: { description: Secret used to protect the admin portal session, generate: true }
+  POLIS_ADMIN_EMAIL: { value: admin@example.com, description: Admin portal email address, secret: false }
+  POLIS_ADMIN_PASSWORD: { description: Admin portal password, generate: true }
+compose: |
+  services:
+    polis:
+      image: boxyhq/jackson:${IMAGE_TAG}
+      environment:
+        API_KEYS: ${POLIS_API_KEYS}
+        SAML_AUDIENCE: ${POLIS_URL}
+        EXTERNAL_URL: ${POLIS_URL}
+        DB_ENGINE: sql
+        DB_URL: postgres://polis:${POLIS_DB_PASSWORD}@db:5432/polis
+        DB_TYPE: postgres
+        DB_ENCRYPTION_KEY: ${POLIS_DB_ENCRYPTION_KEY}
+        NEXTAUTH_URL: ${POLIS_URL}
+        NEXTAUTH_SECRET: ${POLIS_NEXTAUTH_SECRET}
+        NEXTAUTH_ACL: ${POLIS_ADMIN_EMAIL}
+        NEXTAUTH_ADMIN_CREDENTIALS: ${POLIS_ADMIN_EMAIL}:${POLIS_ADMIN_PASSWORD}
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: postgres:18-alpine
+      environment:
+        POSTGRES_USER: polis
+        POSTGRES_PASSWORD: ${POLIS_DB_PASSWORD}
+        POSTGRES_DB: polis
+      volumes:
+        - db:/var/lib/postgresql
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U polis -d polis"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    db:

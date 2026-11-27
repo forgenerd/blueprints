@@ -1,0 +1,44 @@
+id: joplin
+name: Joplin Server
+category: Productivity
+description: Joplin Server sync service with its own PostgreSQL. Sign in as admin@localhost / admin on first visit and change the password.
+service: joplin
+port: 22300
+expose: true
+image: joplin/server
+image_tag: 3.7.6
+env:
+  JOPLIN_URL: { value: '{url}', description: Public HTTPS URL of Joplin Server, secret: false }
+  JOPLIN_DB_PASSWORD: { description: Password for Joplin's PostgreSQL user, generate: true }
+compose: |
+  services:
+    joplin:
+      image: joplin/server:${IMAGE_TAG}
+      environment:
+        APP_PORT: "22300"
+        APP_BASE_URL: ${JOPLIN_URL}
+        COOKIES_SECURE: "true"
+        DB_CLIENT: pg
+        POSTGRES_PASSWORD: ${JOPLIN_DB_PASSWORD}
+        POSTGRES_DATABASE: joplin
+        POSTGRES_USER: joplin
+        POSTGRES_PORT: "5432"
+        POSTGRES_HOST: db
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: postgres:18-alpine
+      environment:
+        POSTGRES_USER: joplin
+        POSTGRES_PASSWORD: ${JOPLIN_DB_PASSWORD}
+        POSTGRES_DB: joplin
+      volumes:
+        - db:/var/lib/postgresql
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U joplin -d joplin"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    db:

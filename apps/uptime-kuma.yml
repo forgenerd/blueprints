@@ -1,0 +1,17 @@
+id: uptime-kuma
+name: Uptime Kuma
+category: Monitoring
+description: Uptime Kuma 2 status monitoring with notifications and public status pages. Create the admin account on first visit.
+service: uptime-kuma
+port: 3001
+expose: true
+image: louislam/uptime-kuma
+image_tag: '2'
+compose: |
+  services:
+    uptime-kuma:
+      image: louislam/uptime-kuma:${IMAGE_TAG}
+      volumes:
+        - data:/app/data
+  volumes:
+    data:

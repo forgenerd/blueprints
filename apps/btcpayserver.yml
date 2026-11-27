@@ -1,0 +1,92 @@
+id: btcpayserver
+name: BTCPay Server
+category: Business
+description: BTCPay Server with a Bitcoin Core node, NBXplorer and PostgreSQL. Create the first administrator account, then wait for the node to synchronize before accepting payments.
+service: btcpayserver
+port: 23000
+expose: true
+image: btcpayserver/btcpayserver
+image_tag: 2.4.7
+env:
+  BTCPAY_HOST: { description: 'Public hostname without https://, for example btcpay.example.com' }
+  BTCPAY_DB_PASSWORD: { description: Password for BTCPay Server's PostgreSQL user, generate: true }
+  BTCPAY_BITCOIN_PRUNE: { value: '550', description: Bitcoin Core prune size in MiB, secret: false }
+compose: |
+  services:
+    btcpayserver:
+      image: btcpayserver/btcpayserver:${IMAGE_TAG}
+      environment:
+        BTCPAY_HOST: ${BTCPAY_HOST}
+        BTCPAY_PROTOCOL: https
+        TRUST_DOWNSTREAM_PROXY: "true"
+        BTCPAY_POSTGRES: User ID=btcpay;Password=${BTCPAY_DB_PASSWORD};Host=db;Port=5432;Application Name=btcpayserver;Database=btcpayservermainnet
+        BTCPAY_EXPLORERPOSTGRES: User ID=btcpay;Password=${BTCPAY_DB_PASSWORD};Host=db;Port=5432;Application Name=btcpayserver;MaxPoolSize=80;Database=nbxplorermainnet
+        BTCPAY_NETWORK: mainnet
+        BTCPAY_BIND: 0.0.0.0:23000
+        BTCPAY_DOCKERDEPLOYMENT: "true"
+        BTCPAY_CHAINS: btc
+        BTCPAY_BTCEXPLORERURL: http://nbxplorer:32838/
+      depends_on:
+        db:
+          condition: service_healthy
+        bitcoind:
+          condition: service_started
+        nbxplorer:
+          condition: service_started
+      volumes:
+        - btcpay-data:/datadir
+        - nbxplorer-data:/root/.nbxplorer
+        - plugins:/root/.btcpayserver/Plugins
+    db:
+      image: postgres:18-alpine
+      command: ["postgres", "-c", "random_page_cost=1.0", "-c", "shared_preload_libraries=pg_stat_statements"]
+      environment:
+        POSTGRES_USER: btcpay
+        POSTGRES_PASSWORD: ${BTCPAY_DB_PASSWORD}
+        POSTGRES_DB: postgres
+      volumes:
+        - db:/var/lib/postgresql
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U btcpay -d postgres"]
+        interval: 5s
+        timeout: 3s
+        retries: 30
+    nbxplorer:
+      image: nicolasdorier/nbxplorer:2.6.23
+      environment:
+        NBXPLORER_NETWORK: mainnet
+        NBXPLORER_BIND: 0.0.0.0:32838
+        NBXPLORER_POSTGRES: User ID=btcpay;Password=${BTCPAY_DB_PASSWORD};Host=db;Port=5432;Application Name=nbxplorer;MaxPoolSize=20;Database=nbxplorermainnet
+        NBXPLORER_AUTOMIGRATE: "true"
+        NBXPLORER_CHAINS: btc
+        NBXPLORER_BTCRPCURL: http://bitcoind:8332/
+        NBXPLORER_BTCNODEENDPOINT: bitcoind:8333
+      depends_on:
+        db:
+          condition: service_healthy
+        bitcoind:
+          condition: service_started
+      volumes:
+        - nbxplorer-data:/datadir
+        - bitcoin-data:/root/.bitcoin
+    bitcoind:
+      image: btcpayserver/bitcoin:32.1
+      environment:
+        BITCOIN_NETWORK: mainnet
+        BITCOIN_WALLETDIR: /walletdata
+        BITCOIN_EXTRA_ARGS: |
+          rpcport=8332
+          rpcbind=0.0.0.0:8332
+          rpcallowip=0.0.0.0/0
+          port=8333
+          prune=${BTCPAY_BITCOIN_PRUNE}
+      volumes:
+        - bitcoin-wallet:/walletdata
+        - bitcoin-data:/data
+  volumes:
+    btcpay-data:
+    nbxplorer-data:
+    plugins:
+    db:
+    bitcoin-wallet:
+    bitcoin-data:

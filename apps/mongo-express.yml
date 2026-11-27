@@ -1,0 +1,27 @@
+id: mongo-express
+name: Mongo Express
+category: Admin tools
+description: Mongo Express for browsing MongoDB, behind its own sign-in. Paste the MongoDB connection string shown when you created the database.
+service: mongo-express
+port: 8081
+expose: true
+image: mongo-express
+image_tag: '1'
+env:
+  MONGO_URL: { description: 'MongoDB connection string, e.g. mongodb://admin:<password>@mongodb:27017/?authSource=admin' }
+  ME_CONFIG_BASICAUTH_USERNAME: { value: admin, description: User you sign in with, secret: false }
+  ME_CONFIG_BASICAUTH_PASSWORD: { description: Password you sign in with, generate: true }
+  ME_CONFIG_SITE_COOKIESECRET: { description: Signs cookies, generate: true }
+  ME_CONFIG_SITE_SESSIONSECRET: { description: Signs sessions, generate: true }
+compose: |
+  services:
+    mongo-express:
+      image: mongo-express:${IMAGE_TAG}
+      environment:
+        ME_CONFIG_MONGODB_URL: ${MONGO_URL}
+        # Without this, Mongo Express serves the database to anyone who finds the URL.
+        ME_CONFIG_BASICAUTH_ENABLED: "true"
+        ME_CONFIG_BASICAUTH_USERNAME: ${ME_CONFIG_BASICAUTH_USERNAME}
+        ME_CONFIG_BASICAUTH_PASSWORD: ${ME_CONFIG_BASICAUTH_PASSWORD}
+        ME_CONFIG_SITE_COOKIESECRET: ${ME_CONFIG_SITE_COOKIESECRET}
+        ME_CONFIG_SITE_SESSIONSECRET: ${ME_CONFIG_SITE_SESSIONSECRET}

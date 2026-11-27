@@ -1,0 +1,52 @@
+id: kimai2
+name: Kimai
+category: Productivity
+description: Kimai time tracking with MariaDB. Sign in with the generated admin credentials, then change the password in the user profile.
+service: kimai
+port: 8001
+expose: true
+image: kimai/kimai2
+image_tag: 2.73.0
+env:
+  KIMAI_ADMIN_EMAIL: { value: admin@example.com, description: Initial administrator email address, secret: false }
+  KIMAI_ADMIN_PASSWORD: { description: Initial administrator password, generate: true }
+  KIMAI_APP_SECRET: { description: Secret used to protect Kimai sessions, generate: true }
+  KIMAI_DB_PASSWORD: { description: Password for Kimai's MariaDB user, generate: true }
+  KIMAI_DB_ROOT_PASSWORD: { description: Password for the MariaDB root account, generate: true }
+compose: |
+  services:
+    kimai:
+      image: kimai/kimai2:${IMAGE_TAG}
+      environment:
+        APP_ENV: prod
+        APP_SECRET: ${KIMAI_APP_SECRET}
+        ADMINMAIL: ${KIMAI_ADMIN_EMAIL}
+        ADMINPASS: ${KIMAI_ADMIN_PASSWORD}
+        DATABASE_URL: mysql://kimai:${KIMAI_DB_PASSWORD}@db/kimai?charset=utf8mb4&serverVersion=11.8.0-MariaDB
+        TRUSTED_HOSTS: ^.*$
+        TRUSTED_PROXIES: PRIVATE_SUBNETS
+      volumes:
+        - data:/opt/kimai/var/data
+        - plugins:/opt/kimai/var/plugins
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: mariadb:11.8
+      command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+      environment:
+        MARIADB_DATABASE: kimai
+        MARIADB_USER: kimai
+        MARIADB_PASSWORD: ${KIMAI_DB_PASSWORD}
+        MARIADB_ROOT_PASSWORD: ${KIMAI_DB_ROOT_PASSWORD}
+      volumes:
+        - db:/var/lib/mysql
+      healthcheck:
+        test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+        interval: 5s
+        timeout: 3s
+        retries: 30
+  volumes:
+    data:
+    plugins:
+    db:

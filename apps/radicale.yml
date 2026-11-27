@@ -1,0 +1,39 @@
+id: radicale
+name: Radicale
+category: Productivity
+description: CalDAV and CardDAV server with one protected calendar account. Use the generated credentials when adding your first calendar or address book.
+service: radicale
+port: 5232
+expose: true
+image: tomsquest/docker-radicale
+image_tag: 3.9.2.0
+env:
+  RADICALE_USERNAME: { value: calendar, description: Initial Radicale calendar username, secret: false }
+  RADICALE_PASSWORD: { description: Password for the initial Radicale calendar account, generate: true }
+compose: |
+  services:
+    radicale:
+      image: tomsquest/docker-radicale:${IMAGE_TAG}
+      entrypoint:
+        - /bin/sh
+        - -c
+        - |
+          if [ ! -s /config/users ]; then
+            /venv/bin/python -c 'from passlib.apache import HtpasswdFile; import os; users = HtpasswdFile(default_scheme="bcrypt"); users.set_password(os.environ["RADICALE_USER_NAME"], os.environ["RADICALE_USER_PASSWORD"]); users.save("/config/users")'
+          fi
+          exec /usr/local/bin/docker-entrypoint.sh "$${@}"
+        - /bin/sh
+      environment:
+        RADICALE_USER_NAME: ${RADICALE_USERNAME}
+        RADICALE_USER_PASSWORD: ${RADICALE_PASSWORD}
+        RADICALE_CONFIG_SERVER_HOSTS: 0.0.0.0:5232
+        RADICALE_CONFIG_AUTH_TYPE: htpasswd
+        RADICALE_CONFIG_AUTH_HTPASSWD_FILENAME: /config/users
+        RADICALE_CONFIG_AUTH_HTPASSWD_ENCRYPTION: bcrypt
+        RADICALE_CONFIG_STORAGE_FILESYSTEM_FOLDER: /data/collections
+      volumes:
+        - config:/config
+        - data:/data
+  volumes:
+    config:
+    data:

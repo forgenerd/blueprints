@@ -1,0 +1,68 @@
+id: weblate
+name: Weblate
+category: Development
+description: Weblate manages web-based translation projects with PostgreSQL and Valkey. Sign in with the generated administrator credentials on first visit.
+service: weblate
+port: 8080
+expose: true
+image: weblate/weblate
+image_tag: '2026.11.2.1'
+env:
+  WEBLATE_SITE_DOMAIN: { description: Public host name without https://, secret: false }
+  WEBLATE_ADMIN_EMAIL: { description: Email address for the initial administrator, secret: false }
+  WEBLATE_ADMIN_PASSWORD: { description: Password for the initial administrator, generate: true }
+  WEBLATE_DB_PASSWORD: { description: Password for Weblate's PostgreSQL database, generate: true }
+compose: |
+  services:
+    weblate:
+      image: weblate/weblate:${IMAGE_TAG}
+      environment:
+        WEBLATE_SITE_DOMAIN: ${WEBLATE_SITE_DOMAIN}
+        WEBLATE_ENABLE_HTTPS: "1"
+        WEBLATE_IP_PROXY_HEADER: HTTP_X_FORWARDED_FOR
+        WEBLATE_TRUSTED_PROXY_ADDRESSES: "10.0.0.0/8 172.16.0.0/12 192.168.0.0/16"
+        WEBLATE_SECURE_PROXY_SSL_HEADER: "HTTP_X_FORWARDED_PROTO,https"
+        WEBLATE_ADMIN_EMAIL: ${WEBLATE_ADMIN_EMAIL}
+        WEBLATE_ADMIN_PASSWORD: ${WEBLATE_ADMIN_PASSWORD}
+        POSTGRES_HOST: db
+        POSTGRES_PORT: "5432"
+        POSTGRES_DATABASE: weblate
+        POSTGRES_USER: weblate
+        POSTGRES_PASSWORD: ${WEBLATE_DB_PASSWORD}
+        REDIS_HOST: cache
+        REDIS_PORT: "6379"
+      volumes:
+        - data:/app/data
+        - cache:/app/cache
+      depends_on:
+        db:
+          condition: service_healthy
+        cache:
+          condition: service_healthy
+    db:
+      image: postgres:18-alpine
+      environment:
+        POSTGRES_DB: weblate
+        POSTGRES_USER: weblate
+        POSTGRES_PASSWORD: ${WEBLATE_DB_PASSWORD}
+      volumes:
+        - db:/var/lib/postgresql
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U weblate -d weblate"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+    cache:
+      image: valkey/valkey:9-alpine
+      volumes:
+        - cache-data:/data
+      healthcheck:
+        test: ["CMD", "valkey-cli", "ping"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    data:
+    cache:
+    db:
+    cache-data:

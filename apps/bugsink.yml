@@ -1,0 +1,47 @@
+id: bugsink
+name: Bugsink
+category: Monitoring
+description: Bugsink is a Sentry-compatible error tracker with PostgreSQL. Sign in with the configured admin credentials, then create the first project.
+service: bugsink
+port: 8000
+expose: true
+image: bugsink/bugsink
+image_tag: 2.7.1
+env:
+  BUGSINK_URL: { value: '{url}', description: Public URL of Bugsink, secret: false }
+  BUGSINK_DB_PASSWORD: { description: Password for Bugsink's PostgreSQL user, generate: true }
+  BUGSINK_ADMIN_EMAIL: { value: admin@example.com, description: Initial administrator email, secret: false }
+  BUGSINK_ADMIN_PASSWORD: { description: Initial administrator password, generate: true }
+  BUGSINK_SECRET_KEY: { description: Secret used for Django cryptographic signing, generate: true }
+compose: |
+  services:
+    bugsink:
+      image: bugsink/bugsink:${IMAGE_TAG}
+      environment:
+        SECRET_KEY: ${BUGSINK_SECRET_KEY}
+        CREATE_SUPERUSER: ${BUGSINK_ADMIN_EMAIL}:${BUGSINK_ADMIN_PASSWORD}
+        PORT: "8000"
+        DATABASE_URL: postgresql://bugsink:${BUGSINK_DB_PASSWORD}@db:5432/bugsink
+        BASE_URL: ${BUGSINK_URL}
+        BEHIND_HTTPS_PROXY: "True"
+        USE_X_REAL_IP: "false"
+        USE_X_FORWARDED_FOR: "true"
+        X_FORWARDED_FOR_PROXY_COUNT: "1"
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: postgres:18-alpine
+      environment:
+        POSTGRES_USER: bugsink
+        POSTGRES_PASSWORD: ${BUGSINK_DB_PASSWORD}
+        POSTGRES_DB: bugsink
+      volumes:
+        - db:/var/lib/postgresql
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U bugsink -d bugsink"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    db:

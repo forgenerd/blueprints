@@ -1,0 +1,47 @@
+id: matomo
+name: Matomo
+category: Analytics
+description: Matomo web analytics with MariaDB. Complete the installation wizard on first visit, then create the superuser and configure the tracked sites.
+service: matomo
+port: 80
+expose: true
+image: matomo
+image_tag: 6.0.0-apache
+env:
+  MATOMO_DB_PASSWORD: { description: Password for Matomo's database user, generate: true }
+  MATOMO_DB_ROOT_PASSWORD: { description: Password for the MariaDB root account, generate: true }
+compose: |
+  services:
+    matomo:
+      image: matomo:${IMAGE_TAG}
+      environment:
+        MATOMO_DATABASE_HOST: db
+        MATOMO_DATABASE_ADAPTER: mysql
+        MATOMO_DATABASE_TABLES_PREFIX: matomo_
+        MATOMO_DATABASE_USERNAME: matomo
+        MATOMO_DATABASE_PASSWORD: ${MATOMO_DB_PASSWORD}
+        MATOMO_DATABASE_DBNAME: matomo
+      volumes:
+        - data:/var/www/html
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: mariadb:11.8
+      command: ["--max-allowed-packet=64MB"]
+      environment:
+        MARIADB_DATABASE: matomo
+        MARIADB_USER: matomo
+        MARIADB_PASSWORD: ${MATOMO_DB_PASSWORD}
+        MARIADB_ROOT_PASSWORD: ${MATOMO_DB_ROOT_PASSWORD}
+      volumes:
+        - db:/var/lib/mysql
+      healthcheck:
+        test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+        interval: 5s
+        timeout: 3s
+        retries: 30
+        start_period: 20s
+  volumes:
+    data:
+    db:

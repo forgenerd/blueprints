@@ -1,0 +1,48 @@
+id: healthchecks
+name: Healthchecks
+category: Monitoring
+description: Healthchecks cron job monitoring with PostgreSQL. Create the first administrator inside the container with manage.py createsuperuser.
+service: healthchecks
+port: 8000
+expose: true
+image: healthchecks/healthchecks
+image_tag: v5.0.3
+env:
+  HEALTHCHECKS_HOST: { description: 'Public hostname without https://, for example healthchecks.example.com', secret: false }
+  HEALTHCHECKS_SITE_ROOT: { value: '{url}', description: Public HTTPS URL of Healthchecks, secret: false }
+  HEALTHCHECKS_SECRET_KEY: { description: Django session signing key, generate: true }
+  HEALTHCHECKS_DB_PASSWORD: { description: Password for Healthchecks' PostgreSQL database, generate: true }
+compose: |
+  services:
+    healthchecks:
+      image: healthchecks/healthchecks:${IMAGE_TAG}
+      environment:
+        ALLOWED_HOSTS: ${HEALTHCHECKS_HOST}
+        SITE_ROOT: ${HEALTHCHECKS_SITE_ROOT}
+        SECRET_KEY: ${HEALTHCHECKS_SECRET_KEY}
+        DB: postgres
+        DB_HOST: db
+        DB_NAME: healthchecks
+        DB_USER: healthchecks
+        DB_PASSWORD: ${HEALTHCHECKS_DB_PASSWORD}
+        DB_PORT: "5432"
+        DB_SSLMODE: prefer
+        DB_TARGET_SESSION_ATTRS: read-write
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: postgres:16-alpine
+      environment:
+        POSTGRES_USER: healthchecks
+        POSTGRES_PASSWORD: ${HEALTHCHECKS_DB_PASSWORD}
+        POSTGRES_DB: healthchecks
+      volumes:
+        - db:/var/lib/postgresql/data
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U healthchecks -d healthchecks"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    db:

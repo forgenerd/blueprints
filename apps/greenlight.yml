@@ -1,0 +1,60 @@
+id: greenlight
+name: Greenlight
+category: Communication
+description: Greenlight web interface for a BigBlueButton server with PostgreSQL and Redis. Create the first administrator with the documented rake command inside the container.
+service: greenlight
+port: 3000
+expose: true
+image: bigbluebutton/greenlight
+image_tag: v3.9.2.1
+env:
+  GREENLIGHT_HOST: { description: 'Public hostname without https://, for example meetings.example.com', secret: false }
+  GREENLIGHT_BBB_ENDPOINT: { description: 'BigBlueButton API endpoint, for example https://bbb.example.com/bigbluebutton/api', secret: false }
+  GREENLIGHT_BBB_SECRET: { description: BigBlueButton API secret from bbb-conf --secret }
+  GREENLIGHT_SECRET_KEY_BASE: { description: Rails secret key base, generate: true }
+  GREENLIGHT_DB_PASSWORD: { description: Password for Greenlight's PostgreSQL database, generate: true }
+compose: |
+  services:
+    greenlight:
+      image: bigbluebutton/greenlight:${IMAGE_TAG}
+      environment:
+        SECRET_KEY_BASE: ${GREENLIGHT_SECRET_KEY_BASE}
+        BIGBLUEBUTTON_ENDPOINT: ${GREENLIGHT_BBB_ENDPOINT}
+        BIGBLUEBUTTON_SECRET: ${GREENLIGHT_BBB_SECRET}
+        DATABASE_URL: postgres://postgres:${GREENLIGHT_DB_PASSWORD}@db:5432/greenlight
+        REDIS_URL: redis://redis:6379
+        URL_HOST: ${GREENLIGHT_HOST}
+      depends_on:
+        db:
+          condition: service_healthy
+        redis:
+          condition: service_healthy
+      volumes:
+        - storage:/usr/src/app/storage
+    db:
+      image: postgres:14-alpine
+      environment:
+        POSTGRES_USER: postgres
+        POSTGRES_PASSWORD: ${GREENLIGHT_DB_PASSWORD}
+        POSTGRES_DB: greenlight
+      volumes:
+        - db:/var/lib/postgresql/data
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U postgres -d greenlight"]
+        interval: 5s
+        timeout: 3s
+        retries: 30
+        start_period: 20s
+    redis:
+      image: redis:6.2-alpine
+      volumes:
+        - redis:/data
+      healthcheck:
+        test: ["CMD", "redis-cli", "ping"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    storage:
+    db:
+    redis:

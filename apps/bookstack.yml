@@ -1,0 +1,52 @@
+id: bookstack
+name: BookStack
+category: Productivity
+description: BookStack is a documentation and wiki platform. Sign in as admin@admin.com with password, then change the default password immediately.
+service: bookstack
+port: 80
+expose: true
+image: lscr.io/linuxserver/bookstack
+image_tag: v26.09.3-ls301
+env:
+  BOOKSTACK_URL: { value: '{url}', description: Public URL of BookStack, secret: false }
+  BOOKSTACK_APP_KEY: { description: Laravel session encryption key, generate: true }
+  BOOKSTACK_DB_PASSWORD: { description: Password for BookStack's database user, generate: true }
+  BOOKSTACK_DB_ROOT_PASSWORD: { description: Password for the MariaDB root account, generate: true }
+compose: |
+  services:
+    bookstack:
+      image: lscr.io/linuxserver/bookstack:${IMAGE_TAG}
+      environment:
+        PUID: "1000"
+        PGID: "1000"
+        TZ: Etc/UTC
+        APP_URL: ${BOOKSTACK_URL}
+        APP_KEY: ${BOOKSTACK_APP_KEY}
+        DB_HOST: db
+        DB_PORT: "3306"
+        DB_USERNAME: bookstack
+        DB_PASSWORD: ${BOOKSTACK_DB_PASSWORD}
+        DB_DATABASE: bookstack
+      volumes:
+        - config:/config
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: mariadb:11.8
+      environment:
+        MARIADB_DATABASE: bookstack
+        MARIADB_USER: bookstack
+        MARIADB_PASSWORD: ${BOOKSTACK_DB_PASSWORD}
+        MARIADB_ROOT_PASSWORD: ${BOOKSTACK_DB_ROOT_PASSWORD}
+      volumes:
+        - db:/var/lib/mysql
+      healthcheck:
+        test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+        interval: 5s
+        timeout: 3s
+        retries: 30
+        start_period: 20s
+  volumes:
+    config:
+    db:

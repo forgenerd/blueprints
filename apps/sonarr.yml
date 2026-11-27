@@ -1,0 +1,29 @@
+id: sonarr
+name: Sonarr
+category: Media
+description: Sonarr monitors TV show feeds and manages downloads. Open the web UI, enable authentication, then add a download client and TV library.
+service: sonarr
+port: 8989
+expose: true
+image: lscr.io/linuxserver/sonarr
+image_tag: 4.0.20
+env:
+  PUID: { value: '1000', description: User ID used for persistent files, secret: false }
+  PGID: { value: '1000', description: Group ID used for persistent files, secret: false }
+  TZ: { value: UTC, description: Timezone for schedules and logs, secret: false }
+compose: |
+  services:
+    sonarr:
+      image: lscr.io/linuxserver/sonarr:${IMAGE_TAG}
+      environment:
+        PUID: ${PUID}
+        PGID: ${PGID}
+        TZ: ${TZ}
+      volumes:
+        - config:/config
+        - tv:/tv
+        - downloads:/downloads
+  volumes:
+    config:
+    tv:
+    downloads:

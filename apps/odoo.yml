@@ -1,0 +1,45 @@
+id: odoo
+name: Odoo
+category: Business
+description: Odoo business applications with PostgreSQL. Open the setup page on first visit and create the first database with the generated master password.
+service: odoo
+port: 8069
+expose: true
+image: odoo
+image_tag: '20.0'
+env:
+  ODOO_ADMIN_PASSWORD: { description: Master password for Odoo's database manager, generate: true }
+  ODOO_DB_PASSWORD: { description: Password for Odoo's PostgreSQL user, generate: true }
+compose: |
+  services:
+    odoo:
+      image: odoo:${IMAGE_TAG}
+      command: ["odoo", "--proxy-mode", "--admin_passwd", "${ODOO_ADMIN_PASSWORD}"]
+      environment:
+        HOST: db
+        PORT: "5432"
+        USER: odoo
+        PASSWORD: ${ODOO_DB_PASSWORD}
+      volumes:
+        - data:/var/lib/odoo
+        - addons:/mnt/extra-addons
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: postgres:18-alpine
+      environment:
+        POSTGRES_USER: odoo
+        POSTGRES_PASSWORD: ${ODOO_DB_PASSWORD}
+        POSTGRES_DB: postgres
+      volumes:
+        - db:/var/lib/postgresql
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U odoo -d postgres"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    data:
+    addons:
+    db:

@@ -1,0 +1,36 @@
+id: ferretdb
+name: FerretDB
+category: Databases
+description: MongoDB-compatible database backed by PostgreSQL DocumentDB. Connect clients with the generated MongoDB URI and credentials.
+service: ferretdb
+port: 27017
+image: ghcr.io/ferretdb/ferretdb
+image_tag: 2.7.0
+env:
+  FERRETDB_DB_USER: { value: ferretdb, description: Database user, secret: false }
+  FERRETDB_DB_PASSWORD: { description: Database password, generate: true }
+connection: mongodb://${FERRETDB_DB_USER}:${FERRETDB_DB_PASSWORD}@{host}:27017/?authSource=postgres
+compose: |
+  services:
+    ferretdb:
+      image: ghcr.io/ferretdb/ferretdb:${IMAGE_TAG}
+      environment:
+        FERRETDB_POSTGRESQL_URL: postgres://${FERRETDB_DB_USER}:${FERRETDB_DB_PASSWORD}@db:5432/postgres
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: ghcr.io/ferretdb/postgres-documentdb:17-0.107.0-ferretdb-2.7.0
+      environment:
+        POSTGRES_USER: ${FERRETDB_DB_USER}
+        POSTGRES_PASSWORD: ${FERRETDB_DB_PASSWORD}
+        POSTGRES_DB: postgres
+      volumes:
+        - db:/var/lib/postgresql/data
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    db:

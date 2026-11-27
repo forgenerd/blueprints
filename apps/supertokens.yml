@@ -1,0 +1,38 @@
+id: supertokens
+name: SuperTokens
+category: Security
+description: SuperTokens authentication core with PostgreSQL. Configure your application with the public endpoint and generated API key.
+service: supertokens
+port: 3567
+expose: true
+image: supertokens/supertokens-postgresql
+image_tag: 12.5.1
+env:
+  SUPERTOKENS_API_KEYS: { description: API key required by applications using SuperTokens, generate: true }
+  SUPERTOKENS_DB_PASSWORD: { description: Password for SuperTokens' PostgreSQL database, generate: true }
+compose: |
+  services:
+    supertokens:
+      image: supertokens/supertokens-postgresql:${IMAGE_TAG}
+      environment:
+        API_KEYS: ${SUPERTOKENS_API_KEYS}
+        DISABLE_TELEMETRY: "true"
+        POSTGRESQL_CONNECTION_URI: postgresql://supertokens:${SUPERTOKENS_DB_PASSWORD}@db:5432/supertokens
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: postgres:18-alpine
+      environment:
+        POSTGRES_USER: supertokens
+        POSTGRES_PASSWORD: ${SUPERTOKENS_DB_PASSWORD}
+        POSTGRES_DB: supertokens
+      volumes:
+        - db:/var/lib/postgresql
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U supertokens -d supertokens"]
+        interval: 5s
+        timeout: 3s
+        retries: 30
+  volumes:
+    db:

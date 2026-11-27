@@ -1,0 +1,20 @@
+id: collabora-online
+name: Collabora Online
+category: Productivity
+description: Collabora Online office suite for WOPI integrations. Open the admin page at /browser/dist/admin/admin.html to check the service, then connect a WOPI host.
+service: collabora
+port: 9980
+expose: true
+image: collabora/code
+image_tag: 26.04.6.2.1
+env:
+  COLLABORA_ADMIN_USER: { value: admin, description: Admin username, secret: false }
+  COLLABORA_ADMIN_PASSWORD: { description: Admin password for the CODE admin page, generate: true }
+compose: |
+  services:
+    collabora:
+      image: collabora/code:${IMAGE_TAG}
+      environment:
+        username: ${COLLABORA_ADMIN_USER}
+        password: ${COLLABORA_ADMIN_PASSWORD}
+        extra_params: --o:ssl.enable=false --o:ssl.termination=true

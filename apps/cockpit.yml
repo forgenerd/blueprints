@@ -1,0 +1,17 @@
+id: cockpit
+name: Cockpit
+category: Websites
+description: Cockpit headless content platform with persistent storage. Open /install on first visit to create the initial administrator account.
+service: cockpit
+port: 80
+expose: true
+image: cockpithq/cockpit
+image_tag: core-2.14.1
+compose: |
+  services:
+    cockpit:
+      image: cockpithq/cockpit:${IMAGE_TAG}
+      volumes:
+        - data:/var/www/html
+  volumes:
+    data:

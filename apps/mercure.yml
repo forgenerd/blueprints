@@ -1,0 +1,27 @@
+id: mercure
+name: Mercure
+category: Development
+description: Mercure HTTP hub for publishing updates to browsers and clients. Use the generated publisher and subscriber JWT keys when configuring connected applications.
+service: mercure
+port: 80
+expose: true
+image: dunglas/mercure
+image_tag: v1.1
+env:
+  MERCURE_PUBLISHER_JWT_KEY: { description: Key used to authenticate publishers, generate: true }
+  MERCURE_SUBSCRIBER_JWT_KEY: { description: Key used to authenticate subscribers, generate: true }
+  MERCURE_SERVER_NAME: { value: ':80', description: Internal HTTP listener for forgenerd's HTTPS proxy, secret: false }
+compose: |
+  services:
+    mercure:
+      image: dunglas/mercure:${IMAGE_TAG}
+      environment:
+        SERVER_NAME: ${MERCURE_SERVER_NAME}
+        MERCURE_PUBLISHER_JWT_KEY: ${MERCURE_PUBLISHER_JWT_KEY}
+        MERCURE_SUBSCRIBER_JWT_KEY: ${MERCURE_SUBSCRIBER_JWT_KEY}
+      volumes:
+        - data:/data
+        - config:/config
+  volumes:
+    data:
+    config:

@@ -1,0 +1,92 @@
+id: chatwoot
+name: Chatwoot
+category: Communication
+description: Customer support platform with PostgreSQL and Valkey. Open the sign-up page on first visit to create the first account.
+service: rails
+port: 3000
+expose: true
+image: chatwoot/chatwoot
+image_tag: 'v4.20.1'
+env:
+  CHATWOOT_URL: { value: '{url}', description: Public URL of Chatwoot, secret: false }
+  CHATWOOT_SECRET_KEY_BASE: { description: Secret used to sign Chatwoot sessions, generate: true }
+  CHATWOOT_DB_PASSWORD: { description: Password for Chatwoot's PostgreSQL database, generate: true }
+  CHATWOOT_REDIS_PASSWORD: { description: Password for Chatwoot's Valkey service, generate: true }
+compose: |
+  services:
+    rails:
+      image: chatwoot/chatwoot:${IMAGE_TAG}
+      entrypoint: docker/entrypoints/rails.sh
+      command: ["bundle", "exec", "rails", "s", "-p", "3000", "-b", "0.0.0.0"]
+      environment:
+        NODE_ENV: production
+        RAILS_ENV: production
+        INSTALLATION_ENV: docker
+        FRONTEND_URL: ${CHATWOOT_URL}
+        FORCE_SSL: "true"
+        SECRET_KEY_BASE: ${CHATWOOT_SECRET_KEY_BASE}
+        ACTIVE_STORAGE_SERVICE: local
+        POSTGRES_HOST: db
+        POSTGRES_DATABASE: chatwoot
+        POSTGRES_USERNAME: chatwoot
+        POSTGRES_PASSWORD: ${CHATWOOT_DB_PASSWORD}
+        REDIS_URL: redis://redis:6379
+        REDIS_PASSWORD: ${CHATWOOT_REDIS_PASSWORD}
+      volumes:
+        - storage:/app/storage
+      depends_on:
+        db:
+          condition: service_healthy
+        redis:
+          condition: service_healthy
+    sidekiq:
+      image: chatwoot/chatwoot:${IMAGE_TAG}
+      command: ["bundle", "exec", "sidekiq", "-C", "config/sidekiq.yml"]
+      environment:
+        NODE_ENV: production
+        RAILS_ENV: production
+        INSTALLATION_ENV: docker
+        SECRET_KEY_BASE: ${CHATWOOT_SECRET_KEY_BASE}
+        ACTIVE_STORAGE_SERVICE: local
+        POSTGRES_HOST: db
+        POSTGRES_DATABASE: chatwoot
+        POSTGRES_USERNAME: chatwoot
+        POSTGRES_PASSWORD: ${CHATWOOT_DB_PASSWORD}
+        REDIS_URL: redis://redis:6379
+        REDIS_PASSWORD: ${CHATWOOT_REDIS_PASSWORD}
+      volumes:
+        - storage:/app/storage
+      depends_on:
+        db:
+          condition: service_healthy
+        redis:
+          condition: service_healthy
+    db:
+      image: pgvector/pgvector:pg16
+      environment:
+        POSTGRES_USER: chatwoot
+        POSTGRES_PASSWORD: ${CHATWOOT_DB_PASSWORD}
+        POSTGRES_DB: chatwoot
+      volumes:
+        - db:/var/lib/postgresql/data
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U chatwoot -d chatwoot"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+    redis:
+      image: valkey/valkey:9-alpine
+      command: ["valkey-server", "--requirepass", "${CHATWOOT_REDIS_PASSWORD}"]
+      environment:
+        REDIS_PASSWORD: ${CHATWOOT_REDIS_PASSWORD}
+      volumes:
+        - redis:/data
+      healthcheck:
+        test: ["CMD-SHELL", "valkey-cli -a \"$${REDIS_PASSWORD}\" ping"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    storage:
+    db:
+    redis:

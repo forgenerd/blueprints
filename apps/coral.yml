@@ -1,0 +1,48 @@
+id: coral
+name: Coral
+category: Communication
+description: Coral self-hosted commenting platform with MongoDB and Valkey. Open the site and complete the first-run setup wizard.
+service: coral
+port: 5000
+expose: true
+image: coralproject/talk
+image_tag: 9.11.9
+env:
+  CORAL_SIGNING_SECRET: { description: Secret used to sign Coral sessions and tokens, generate: true }
+compose: |
+  services:
+    coral:
+      image: coralproject/talk:${IMAGE_TAG}
+      environment:
+        MONGODB_URI: mongodb://mongo:27017/coral
+        REDIS_URI: redis://redis:6379
+        SIGNING_SECRET: ${CORAL_SIGNING_SECRET}
+        FORCE_SSL: "true"
+        TRUST_PROXY: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+      depends_on:
+        mongo:
+          condition: service_healthy
+        redis:
+          condition: service_healthy
+    mongo:
+      image: mongo:8
+      volumes:
+        - mongo:/data/db
+      healthcheck:
+        test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+        interval: 5s
+        timeout: 5s
+        retries: 30
+        start_period: 20s
+    redis:
+      image: valkey/valkey:9-alpine
+      volumes:
+        - redis:/data
+      healthcheck:
+        test: ["CMD", "valkey-cli", "ping"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    mongo:
+    redis:

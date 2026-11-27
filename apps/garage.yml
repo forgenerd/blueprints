@@ -1,0 +1,60 @@
+id: garage
+name: Garage
+category: Databases
+description: Single-node S3-compatible object storage with persistent metadata and data volumes. A default bucket and access key are generated at startup; replication factor is one.
+service: garage
+port: 3900
+image: dxflrs/garage
+image_tag: v2.6.0
+env:
+  GARAGE_DEFAULT_ACCESS_KEY: { description: Generated S3 access key, generate: true }
+  GARAGE_DEFAULT_SECRET_KEY: { description: Generated S3 secret key, generate: true }
+  GARAGE_DEFAULT_BUCKET: { value: default, description: Bucket created at first startup, secret: false }
+  GARAGE_ADMIN_TOKEN: { description: Token for the internal Garage administration API, generate: true }
+connection: http://{host}:3900
+compose: |
+  services:
+    config:
+      image: busybox:1.38.0
+      command:
+        - /bin/sh
+        - -c
+        - |
+          if [ ! -f /config/garage.toml ]; then
+            RPC_SECRET="$$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')"
+            printf '%s\n' \
+              'metadata_dir = "/var/lib/garage/meta"' \
+              'data_dir = "/var/lib/garage/data"' \
+              'db_engine = "sqlite"' \
+              'replication_factor = 1' \
+              'rpc_bind_addr = "[::]:3901"' \
+              'rpc_public_addr = "127.0.0.1:3901"' \
+              "rpc_secret = \"$${RPC_SECRET}\"" \
+              '[s3_api]' \
+              's3_region = "garage"' \
+              'api_bind_addr = "[::]:3900"' \
+              '[admin]' \
+              'api_bind_addr = "[::]:3903"' \
+              > /config/garage.toml
+          fi
+      volumes:
+        - config:/config
+    garage:
+      image: dxflrs/garage:${IMAGE_TAG}
+      command: ["/garage", "server", "--single-node", "--default-bucket"]
+      environment:
+        GARAGE_DEFAULT_ACCESS_KEY: ${GARAGE_DEFAULT_ACCESS_KEY}
+        GARAGE_DEFAULT_SECRET_KEY: ${GARAGE_DEFAULT_SECRET_KEY}
+        GARAGE_DEFAULT_BUCKET: ${GARAGE_DEFAULT_BUCKET}
+        GARAGE_ADMIN_TOKEN: ${GARAGE_ADMIN_TOKEN}
+      volumes:
+        - config:/etc
+        - meta:/var/lib/garage/meta
+        - data:/var/lib/garage/data
+      depends_on:
+        config:
+          condition: service_completed_successfully
+  volumes:
+    config:
+    meta:
+    data:

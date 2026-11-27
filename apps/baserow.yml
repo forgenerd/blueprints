@@ -1,0 +1,21 @@
+id: baserow
+name: Baserow
+category: Development
+description: Baserow is a no-code database and Airtable alternative. Open it on first visit and create the first user and workspace.
+service: baserow
+port: 80
+expose: true
+image: baserow/baserow
+image_tag: '2.4.3'
+env:
+  BASEROW_URL: { value: '{url}', description: Public URL used for Baserow links, secret: false }
+compose: |
+  services:
+    baserow:
+      image: baserow/baserow:${IMAGE_TAG}
+      environment:
+        BASEROW_PUBLIC_URL: ${BASEROW_URL}
+      volumes:
+        - data:/baserow/data
+  volumes:
+    data:

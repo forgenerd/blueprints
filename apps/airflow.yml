@@ -1,0 +1,36 @@
+id: airflow
+name: Apache Airflow
+category: Automation
+description: Apache Airflow workflow scheduler. Sign in as admin with the generated password after the first start.
+service: airflow
+port: 8080
+expose: true
+image: apache/airflow
+image_tag: '3.4.0'
+env:
+  AIRFLOW_URL: { value: '{url}', description: Public URL of Airflow, secret: false }
+  AIRFLOW_ADMIN_PASSWORD: { description: Password for the Airflow admin account, generate: true }
+compose: |
+  services:
+    airflow:
+      image: apache/airflow:${IMAGE_TAG}
+      environment:
+        AIRFLOW__API__BASE_URL: ${AIRFLOW_URL}
+        FORWARDED_ALLOW_IPS: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+        _AIRFLOW_DB_MIGRATE: "true"
+        _AIRFLOW_WWW_USER_CREATE: "true"
+        _AIRFLOW_WWW_USER_USERNAME: admin
+        _AIRFLOW_WWW_USER_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD}
+      command:
+        - bash
+        - -c
+        - |
+          airflow api-server --proxy-headers &
+          airflow scheduler &
+          airflow dag-processor &
+          airflow triggerer &
+          wait -n
+      volumes:
+        - data:/opt/airflow
+  volumes:
+    data:

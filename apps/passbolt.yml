@@ -1,0 +1,54 @@
+id: passbolt
+name: Passbolt
+category: Security
+description: Team password manager with MariaDB. After startup, run Passbolt's register_user command to create the first admin and finish setup in the one-time URL.
+service: passbolt
+port: 80
+expose: true
+image: passbolt/passbolt
+image_tag: '5.18.0-3-ce'
+env:
+  PASSBOLT_URL: { value: '{url}', description: Public HTTPS URL of Passbolt, secret: false }
+  PASSBOLT_DB_PASSWORD: { description: Password for Passbolt's MariaDB user, generate: true }
+  PASSBOLT_DB_ROOT_PASSWORD: { description: Password for the MariaDB root user, generate: true }
+compose: |
+  services:
+    passbolt:
+      image: passbolt/passbolt:${IMAGE_TAG}
+      environment:
+        DATASOURCES_DEFAULT_HOST: db
+        DATASOURCES_DEFAULT_PORT: "3306"
+        DATASOURCES_DEFAULT_DATABASE: passbolt
+        DATASOURCES_DEFAULT_USERNAME: passbolt
+        DATASOURCES_DEFAULT_PASSWORD: ${PASSBOLT_DB_PASSWORD}
+        APP_FULL_BASE_URL: ${PASSBOLT_URL}
+        PASSBOLT_SSL_FORCE: "true"
+        PASSBOLT_SECURITY_PROXIES_ACTIVE: "true"
+        PASSBOLT_SECURITY_PROXIES_TRUSTED_PROXIES: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+      volumes:
+        - gpg:/etc/passbolt/gpg
+        - jwt:/etc/passbolt/jwt
+        - images:/usr/share/php/passbolt/webroot/img/public/images
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: mariadb:11.8
+      environment:
+        MYSQL_DATABASE: passbolt
+        MYSQL_USER: passbolt
+        MYSQL_PASSWORD: ${PASSBOLT_DB_PASSWORD}
+        MYSQL_ROOT_PASSWORD: ${PASSBOLT_DB_ROOT_PASSWORD}
+      volumes:
+        - dbdata:/var/lib/mysql
+      healthcheck:
+        test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+        interval: 5s
+        timeout: 3s
+        retries: 30
+        start_period: 20s
+  volumes:
+    gpg:
+    jwt:
+    images:
+    dbdata:

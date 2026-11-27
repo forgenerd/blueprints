@@ -1,0 +1,26 @@
+id: rustfs
+name: RustFS
+category: Databases
+description: RustFS S3-compatible object storage (a MinIO alternative) with a persistent volume. Other apps use it as an S3 endpoint at http://<app-name>:9000.
+service: rustfs
+port: 9000
+image: rustfs/rustfs
+image_tag: 1.0.7
+env:
+  RUSTFS_ACCESS_KEY: { description: S3 access key, generate: true }
+  RUSTFS_SECRET_KEY: { description: S3 secret key, generate: true }
+connection: http://{host}:9000
+compose: |
+  services:
+    rustfs:
+      image: rustfs/rustfs:${IMAGE_TAG}
+      environment:
+        RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY}
+        RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY}
+        RUSTFS_ADDRESS: 0.0.0.0:9000
+        RUSTFS_VOLUMES: /data
+        RUSTFS_CONSOLE_ENABLE: "false"
+      volumes:
+        - data:/data
+  volumes:
+    data:

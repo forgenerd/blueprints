@@ -1,0 +1,49 @@
+id: formbricks
+name: Formbricks
+category: Business
+description: Formbricks survey and experience management platform with PostgreSQL. Open the setup wizard on first visit to create the first account.
+service: formbricks
+port: 3000
+expose: true
+image: ghcr.io/formbricks/formbricks
+image_tag: v3.16.1
+env:
+  FORMBRICKS_URL: { value: '{url}', description: Public URL of the Formbricks instance, secret: false }
+  FORMBRICKS_DB_PASSWORD: { description: Password for Formbricks' PostgreSQL database, generate: true }
+  NEXTAUTH_SECRET: { description: Secret used to sign Formbricks sessions, generate: true }
+  ENCRYPTION_KEY: { description: Encrypts Formbricks data and single-use survey links, generate: true }
+  CRON_SECRET: { description: Secret used to authorize Formbricks cron jobs, generate: true }
+compose: |
+  services:
+    formbricks:
+      image: ghcr.io/formbricks/formbricks:${IMAGE_TAG}
+      environment:
+        WEBAPP_URL: ${FORMBRICKS_URL}
+        NEXTAUTH_URL: ${FORMBRICKS_URL}
+        DATABASE_URL: postgresql://formbricks:${FORMBRICKS_DB_PASSWORD}@db:5432/formbricks?schema=public
+        NEXTAUTH_SECRET: ${NEXTAUTH_SECRET}
+        ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+        CRON_SECRET: ${CRON_SECRET}
+        EMAIL_VERIFICATION_DISABLED: 1
+        PASSWORD_RESET_DISABLED: 1
+      volumes:
+        - uploads:/home/nextjs/apps/web/uploads
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: pgvector/pgvector:pg17
+      environment:
+        POSTGRES_USER: formbricks
+        POSTGRES_PASSWORD: ${FORMBRICKS_DB_PASSWORD}
+        POSTGRES_DB: formbricks
+      volumes:
+        - db:/var/lib/postgresql/data
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U formbricks -d formbricks"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    uploads:
+    db:

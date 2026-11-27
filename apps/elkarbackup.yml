@@ -1,0 +1,58 @@
+id: elkarbackup
+name: ElkarBackup
+category: Admin tools
+description: ElkarBackup network backup web UI with MariaDB. Sign in as root / root on first visit, then change the password.
+service: elkarbackup
+port: 80
+expose: true
+image: elkarbackup/elkarbackup
+image_tag: 2.3.9
+env:
+  ELKAR_DB_PASSWORD: { description: Password for ElkarBackup's MariaDB user, generate: true }
+  ELKAR_DB_ROOT_PASSWORD: { description: Password for the MariaDB administrator, generate: true }
+  ELKAR_SECRET: { description: Stable secret used by ElkarBackup for sessions and framework security, generate: true }
+compose: |
+  services:
+    elkarbackup:
+      image: elkarbackup/elkarbackup:${IMAGE_TAG}
+      environment:
+        EB_CRON: enabled
+        SYMFONY__DATABASE__HOST: db
+        SYMFONY__DATABASE__PORT: "3306"
+        SYMFONY__DATABASE__NAME: elkarbackup
+        SYMFONY__DATABASE__USER: elkar
+        SYMFONY__DATABASE__PASSWORD: ${ELKAR_DB_PASSWORD}
+        SYMFONY__EB__SECRET: ${ELKAR_SECRET}
+      volumes:
+        - backups:/app/backups
+        - uploads:/app/uploads
+        - sshkeys:/app/.ssh
+      healthcheck:
+        test: ["CMD", "curl", "-f", "http://localhost:80"]
+        timeout: 2s
+        interval: 30s
+        retries: 5
+        start_period: 60s
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: mariadb:11.8
+      environment:
+        MARIADB_DATABASE: elkarbackup
+        MARIADB_USER: elkar
+        MARIADB_PASSWORD: ${ELKAR_DB_PASSWORD}
+        MARIADB_ROOT_PASSWORD: ${ELKAR_DB_ROOT_PASSWORD}
+      volumes:
+        - db:/var/lib/mysql
+      healthcheck:
+        test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+        interval: 5s
+        timeout: 3s
+        retries: 30
+        start_period: 20s
+  volumes:
+    backups:
+    uploads:
+    sshkeys:
+    db:

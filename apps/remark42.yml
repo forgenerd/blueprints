@@ -1,0 +1,27 @@
+id: remark42
+name: Remark42
+category: Communication
+description: Self-hosted commenting service with persistent storage. Set SITE to the ID used by the comment widget; anonymous sign-in is enabled initially.
+service: remark42
+port: 8080
+expose: true
+image: umputun/remark42
+image_tag: v1.18.0
+env:
+  REMARK_URL: { value: '{url}', description: Public URL of the Remark42 server, secret: false }
+  REMARK_SECRET: { description: Secret used to sign comment sessions and anonymous identities, generate: true }
+  REMARK_SITE: { value: remark, description: Site ID used by the comment widget, secret: false }
+compose: |
+  services:
+    remark42:
+      image: umputun/remark42:${IMAGE_TAG}
+      environment:
+        REMARK_URL: ${REMARK_URL}
+        SECRET: ${REMARK_SECRET}
+        SITE: ${REMARK_SITE}
+        AUTH_ANON: "true"
+        TRUSTED_PROXY: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+      volumes:
+        - data:/srv/var
+  volumes:
+    data:

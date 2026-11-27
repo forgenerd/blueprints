@@ -1,0 +1,17 @@
+id: browserless
+name: Browserless
+category: Development
+description: Browserless provides a remote Chromium endpoint for Puppeteer and Playwright. Use the generated token when connecting to the service.
+service: browserless
+port: 3000
+expose: true
+image: ghcr.io/browserless/chromium
+image_tag: v2.64.4
+env:
+  BROWSERLESS_TOKEN: { description: Token required by browser automation clients, generate: true }
+compose: |
+  services:
+    browserless:
+      image: ghcr.io/browserless/chromium:${IMAGE_TAG}
+      environment:
+        TOKEN: ${BROWSERLESS_TOKEN}

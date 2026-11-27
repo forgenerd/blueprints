@@ -1,0 +1,28 @@
+id: openhabittracker
+name: OpenHabitTracker
+category: Productivity
+description: OpenHabitTracker sync server for habits, tasks and Markdown notes. Sign in with the configured account, then point the native apps at this app URL.
+service: openhabittracker
+port: 8080
+expose: true
+image: jinjinov/openhabittracker
+image_tag: '1.2.6'
+env:
+  APPSETTINGS_USERNAME: { value: admin, description: Username for the sync account, secret: false }
+  APPSETTINGS_EMAIL: { value: admin@example.com, description: Email for the sync account, secret: false }
+  APPSETTINGS_PASSWORD: { description: Password for the sync account, generate: true }
+  APPSETTINGS_JWT_SECRET: { description: Secret used to sign sync login tokens, generate: true }
+compose: |
+  services:
+    openhabittracker:
+      image: jinjinov/openhabittracker:${IMAGE_TAG}
+      environment:
+        AppSettings__UserName: ${APPSETTINGS_USERNAME}
+        AppSettings__Email: ${APPSETTINGS_EMAIL}
+        AppSettings__Password: ${APPSETTINGS_PASSWORD}
+        AppSettings__JwtSecret: ${APPSETTINGS_JWT_SECRET}
+        ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      volumes:
+        - data:/app/.OpenHabitTracker
+  volumes:
+    data:

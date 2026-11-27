@@ -1,0 +1,17 @@
+id: nginx-redirect
+name: Nginx Redirect
+category: Websites
+description: Nginx redirector for domain aliases. Enter the destination URL, then connect the source domain to this app.
+service: nginx-redirect
+port: 80
+expose: true
+image: caprover/nginx-redirect
+image_tag: '1-14d89df'
+env:
+  NGINX_REDIRECT_TARGET: { description: URL that should receive all requests, secret: false }
+compose: |
+  services:
+    nginx-redirect:
+      image: caprover/nginx-redirect:${IMAGE_TAG}
+      environment:
+        RETURN_LOCATION: "return 301 ${NGINX_REDIRECT_TARGET}$$request_uri;"

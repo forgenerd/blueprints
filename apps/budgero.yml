@@ -1,0 +1,21 @@
+id: budgero
+name: Budgero
+category: Productivity
+description: Budgero is a zero-based budgeting app with end-to-end encrypted data. Read the one-time admin password from the first-start logs, then sign in as admin.
+service: budgero
+port: 3001
+expose: true
+image: budgero/budgero
+image_tag: v1.23.0
+env:
+  BUDGERO_URL: { value: '{url}', description: Public origin allowed for sync WebSockets, secret: false }
+compose: |
+  services:
+    budgero:
+      image: budgero/budgero:${IMAGE_TAG}
+      environment:
+        WEBSOCKET_ALLOWED_ORIGINS: ${BUDGERO_URL}
+      volumes:
+        - data:/data
+  volumes:
+    data:

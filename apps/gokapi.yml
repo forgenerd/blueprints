@@ -1,0 +1,23 @@
+id: gokapi
+name: Gokapi
+category: Files
+description: Private file sharing with expiring downloads and optional S3 storage. Open /setup on first visit to create the administrator and complete storage setup.
+service: gokapi
+port: 53842
+expose: true
+image: f0rc3/gokapi
+image_tag: v2.2.4
+env:
+  GOKAPI_TRUSTED_PROXIES: { value: '10.0.0.0/8,172.16.0.0/12,192.168.0.0/16', description: Private proxy ranges trusted for forwarded client IPs, secret: false }
+compose: |
+  services:
+    gokapi:
+      image: f0rc3/gokapi:${IMAGE_TAG}
+      environment:
+        GOKAPI_TRUSTED_PROXIES: ${GOKAPI_TRUSTED_PROXIES}
+      volumes:
+        - data:/app/data
+        - config:/app/config
+  volumes:
+    data:
+    config:

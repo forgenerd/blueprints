@@ -1,0 +1,20 @@
+id: kibana
+name: Kibana
+category: Monitoring
+description: Kibana 9.5 UI for an Elasticsearch cluster. Enter the Elasticsearch URL during deployment, then sign in with credentials configured in Elasticsearch.
+service: kibana
+port: 5601
+expose: true
+image: docker.elastic.co/kibana/kibana
+image_tag: 9.5.7
+env:
+  ELASTICSEARCH_HOSTS: { description: 'Elasticsearch URL or URLs, for example http://elasticsearch:9200', secret: false }
+  KIBANA_URL: { value: '{url}', description: Public URL of Kibana, secret: false }
+compose: |
+  services:
+    kibana:
+      image: docker.elastic.co/kibana/kibana:${IMAGE_TAG}
+      environment:
+        ELASTICSEARCH_HOSTS: ${ELASTICSEARCH_HOSTS}
+        SERVER_PUBLICBASEURL: ${KIBANA_URL}
+        SERVER_HOST: 0.0.0.0

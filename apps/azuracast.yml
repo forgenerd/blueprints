@@ -1,0 +1,43 @@
+id: azuracast
+name: AzuraCast
+category: Media
+description: AzuraCast manages self-hosted web radio stations. Complete the setup wizard on first visit, use its HTTP radio proxy because direct station and SFTP ports are unavailable.
+service: azuracast
+port: 80
+expose: true
+image: ghcr.io/azuracast/azuracast
+image_tag: '0.24.1'
+env:
+  AZURACAST_DB_PASSWORD: { description: Password for AzuraCast's application database user, generate: true }
+  AZURACAST_DB_ROOT_PASSWORD: { description: Password for AzuraCast's internal MariaDB root account, generate: true }
+compose: |
+  services:
+    azuracast:
+      image: ghcr.io/azuracast/azuracast:${IMAGE_TAG}
+      environment:
+        MYSQL_PASSWORD: ${AZURACAST_DB_PASSWORD}
+        MYSQL_ROOT_PASSWORD: ${AZURACAST_DB_ROOT_PASSWORD}
+        PUID: "1000"
+        PGID: "1000"
+      volumes:
+        - stations:/var/azuracast/stations
+        - backups:/var/azuracast/backups
+        - db:/var/lib/mysql
+        - uploads:/var/azuracast/storage/uploads
+        - shoutcast2:/var/azuracast/storage/shoutcast2
+        - stereo-tool:/var/azuracast/storage/stereo_tool
+        - rsas:/var/azuracast/storage/rsas
+        - geoip:/var/azuracast/storage/geoip
+        - sftpgo:/var/azuracast/storage/sftpgo
+        - acme:/var/azuracast/storage/acme
+  volumes:
+    stations:
+    backups:
+    db:
+    uploads:
+    shoutcast2:
+    stereo-tool:
+    rsas:
+    geoip:
+    sftpgo:
+    acme:

@@ -1,0 +1,49 @@
+id: parse
+name: Parse Server
+category: Development
+description: Parse Server backend with MongoDB. Use the generated application ID and master key to configure clients, with the API available at /parse.
+service: parse
+port: 1337
+expose: true
+image: parseplatform/parse-server
+image_tag: '8.6.123'
+env:
+  PARSE_URL: { value: '{url}', description: Public URL for the Parse API, secret: false }
+  PARSE_APPLICATION_ID: { description: Application ID used by Parse clients, generate: true }
+  PARSE_MASTER_KEY: { description: Master key for server administration, generate: true }
+  PARSE_MONGO_PASSWORD: { description: MongoDB root password, generate: true }
+compose: |
+  services:
+    parse:
+      image: parseplatform/parse-server:${IMAGE_TAG}
+      environment:
+        PORT: "1337"
+        PARSE_SERVER_APPLICATION_ID: ${PARSE_APPLICATION_ID}
+        PARSE_SERVER_MASTER_KEY: ${PARSE_MASTER_KEY}
+        PARSE_SERVER_URL: ${PARSE_URL}/parse
+        PARSE_SERVER_DATABASE_URI: mongodb://root:${PARSE_MONGO_PASSWORD}@mongo:27017/parse?authSource=admin
+      volumes:
+        - cloud:/parse-server/cloud
+        - config:/parse-server/config
+      depends_on:
+        mongo:
+          condition: service_healthy
+    mongo:
+      image: mongo:8
+      environment:
+        MONGO_INITDB_ROOT_USERNAME: root
+        MONGO_INITDB_ROOT_PASSWORD: ${PARSE_MONGO_PASSWORD}
+        MONGO_INITDB_DATABASE: parse
+      volumes:
+        - db:/data/db
+        - dbconfig:/data/configdb
+      healthcheck:
+        test: ["CMD-SHELL", "mongosh --quiet --eval 'db.adminCommand({ ping: 1 }).ok' | grep 1"]
+        interval: 5s
+        timeout: 5s
+        retries: 20
+  volumes:
+    cloud:
+    config:
+    db:
+    dbconfig:

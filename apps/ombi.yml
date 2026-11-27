@@ -1,0 +1,21 @@
+id: ombi
+name: Ombi
+category: Media
+description: Ombi lets Plex and Emby users request media. Follow the setup wizard on first visit, then connect the required media services.
+service: ombi
+port: 3579
+expose: true
+image: lscr.io/linuxserver/ombi
+image_tag: 4.53.10
+env:
+  TZ: { value: 'UTC', description: Timezone used by Ombi, secret: false }
+compose: |
+  services:
+    ombi:
+      image: lscr.io/linuxserver/ombi:${IMAGE_TAG}
+      environment:
+        TZ: ${TZ}
+      volumes:
+        - config:/config
+  volumes:
+    config:

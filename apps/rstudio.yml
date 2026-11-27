@@ -1,0 +1,21 @@
+id: rstudio
+name: RStudio
+category: Development
+description: RStudio Server in a browser with R 4.6.2. Sign in as rstudio with the generated password and store projects in the persistent home directory.
+service: rstudio
+port: 8787
+expose: true
+image: rocker/rstudio
+image_tag: 4.6.2
+env:
+  PASSWORD: { description: Password for the default rstudio account, generate: true }
+compose: |
+  services:
+    rstudio:
+      image: rocker/rstudio:${IMAGE_TAG}
+      environment:
+        PASSWORD: ${PASSWORD}
+      volumes:
+        - home:/home/rstudio
+  volumes:
+    home:

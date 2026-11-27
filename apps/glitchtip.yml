@@ -1,0 +1,62 @@
+id: glitchtip
+name: GlitchTip
+category: Monitoring
+description: Sentry-compatible error tracking with PostgreSQL and Valkey. Open the app to register the first account and create an organization; email is written to the container log.
+service: web
+port: 8000
+expose: true
+image: glitchtip/glitchtip
+image_tag: '7.0.0'
+env:
+  GLITCHTIP_DOMAIN: { value: '{url}', description: Public URL of the GlitchTip instance, secret: false }
+  GLITCHTIP_DB_PASSWORD: { description: PostgreSQL password for GlitchTip, generate: true }
+  GLITCHTIP_VALKEY_PASSWORD: { description: Valkey password for GlitchTip, generate: true }
+  GLITCHTIP_SECRET_KEY: { description: Secret used to sign GlitchTip sessions, generate: true }
+  GLITCHTIP_FROM_EMAIL: { value: admin@example.com, description: Address shown for console email output, secret: false }
+compose: |
+  services:
+    db:
+      image: postgres:18-alpine
+      command: ["-c", "max_locks_per_transaction=512"]
+      environment:
+        POSTGRES_USER: glitchtip
+        POSTGRES_PASSWORD: ${GLITCHTIP_DB_PASSWORD}
+        POSTGRES_DB: glitchtip
+      volumes:
+        - db:/var/lib/postgresql
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U glitchtip -d glitchtip"]
+        interval: 5s
+        timeout: 3s
+        retries: 30
+    valkey:
+      image: valkey/valkey:9-alpine
+      environment:
+        GLITCHTIP_VALKEY_PASSWORD: ${GLITCHTIP_VALKEY_PASSWORD}
+      command: ["/bin/sh", "-c", "exec valkey-server --requirepass \"$${GLITCHTIP_VALKEY_PASSWORD}\""]
+      healthcheck:
+        test: ["CMD-SHELL", "valkey-cli -a \"$${GLITCHTIP_VALKEY_PASSWORD}\" ping | grep PONG"]
+        interval: 5s
+        timeout: 3s
+        retries: 30
+    web:
+      image: glitchtip/glitchtip:${IMAGE_TAG}
+      environment:
+        DATABASE_URL: postgres://glitchtip:${GLITCHTIP_DB_PASSWORD}@db:5432/glitchtip
+        VALKEY_URL: redis://:${GLITCHTIP_VALKEY_PASSWORD}@valkey:6379/0
+        SECRET_KEY: ${GLITCHTIP_SECRET_KEY}
+        EMAIL_URL: consolemail://
+        GLITCHTIP_DOMAIN: ${GLITCHTIP_DOMAIN}
+        DEFAULT_FROM_EMAIL: ${GLITCHTIP_FROM_EMAIL}
+        CSRF_TRUSTED_ORIGINS: ${GLITCHTIP_DOMAIN}
+        SERVER_ROLE: all_in_one
+      volumes:
+        - uploads:/code/uploads
+      depends_on:
+        db:
+          condition: service_healthy
+        valkey:
+          condition: service_healthy
+  volumes:
+    db:
+    uploads:

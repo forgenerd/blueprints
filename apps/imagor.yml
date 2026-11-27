@@ -1,0 +1,25 @@
+id: imagor
+name: Imagor
+category: Media
+description: Imagor image processing server with persistent local source and result storage. Generate signed URLs with the configured secret; unsafe mode is disabled.
+service: imagor
+port: 8000
+expose: true
+image: shumc/imagor
+image_tag: '1.10.5'
+env:
+  IMAGOR_SECRET: { description: Secret used to sign image processing URLs, generate: true }
+compose: |
+  services:
+    imagor:
+      image: shumc/imagor:${IMAGE_TAG}
+      environment:
+        PORT: 8000
+        IMAGOR_SECRET: ${IMAGOR_SECRET}
+        FILE_LOADER_BASE_DIR: /mnt/data
+        FILE_STORAGE_BASE_DIR: /mnt/data
+        FILE_RESULT_STORAGE_BASE_DIR: /mnt/data/result
+      volumes:
+        - data:/mnt/data
+  volumes:
+    data:

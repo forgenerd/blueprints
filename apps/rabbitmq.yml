@@ -1,0 +1,31 @@
+id: rabbitmq
+name: RabbitMQ
+category: Databases
+description: RabbitMQ 4 message broker with a persistent volume. Other apps connect over AMQP at <app-name>:5672.
+service: rabbitmq
+port: 5672
+image: rabbitmq
+image_tag: 4-alpine
+env:
+  RABBITMQ_DEFAULT_USER: { value: app, description: RabbitMQ user, secret: false }
+  RABBITMQ_DEFAULT_PASS: { description: Password for the RabbitMQ user, generate: true }
+connection: amqp://${RABBITMQ_DEFAULT_USER}:${RABBITMQ_DEFAULT_PASS}@{host}:5672
+compose: |
+  services:
+    rabbitmq:
+      image: rabbitmq:${IMAGE_TAG}
+      # RabbitMQ keys its data directory by node name, so the hostname must not change.
+      hostname: rabbitmq
+      environment:
+        RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER}
+        RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS}
+      volumes:
+        - data:/var/lib/rabbitmq
+      healthcheck:
+        test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+        interval: 10s
+        timeout: 10s
+        retries: 20
+        start_period: 20s
+  volumes:
+    data:

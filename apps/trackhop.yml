@@ -1,0 +1,23 @@
+id: trackhop
+name: Trackhop
+category: Media
+description: Playlist synchronization across music services. Open the web app and connect services, using the generated password at sign-in.
+service: trackhop
+port: 8080
+expose: true
+image: ghcr.io/xlollx/trackhop
+image_tag: 2.2.5
+env:
+  SONGPORT_URL: { value: '{url}', description: Public URL used for service sign-in callbacks, secret: false }
+  SONGPORT_PASSWORD: { description: Password requested on every page, generate: true }
+compose: |
+  services:
+    trackhop:
+      image: ghcr.io/xlollx/trackhop:${IMAGE_TAG}
+      environment:
+        SONGPORT_URL: ${SONGPORT_URL}
+        SONGPORT_PASSWORD: ${SONGPORT_PASSWORD}
+      volumes:
+        - data:/data
+  volumes:
+    data:

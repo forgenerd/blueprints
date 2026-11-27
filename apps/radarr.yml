@@ -1,0 +1,25 @@
+id: radarr
+name: Radarr
+category: Media
+description: Movie collection manager for Usenet and BitTorrent. Complete the setup on first visit, then add a download client and movie library.
+service: radarr
+port: 7878
+expose: true
+image: lscr.io/linuxserver/radarr
+image_tag: 7.0.3
+compose: |
+  services:
+    radarr:
+      image: lscr.io/linuxserver/radarr:${IMAGE_TAG}
+      environment:
+        PUID: "1000"
+        PGID: "1000"
+        TZ: Etc/UTC
+      volumes:
+        - config:/config
+        - movies:/movies
+        - downloads:/downloads
+  volumes:
+    config:
+    movies:
+    downloads:

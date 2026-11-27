@@ -1,0 +1,43 @@
+id: ackee
+name: Ackee
+category: Analytics
+description: Privacy-focused web analytics with MongoDB. Sign in with the deploy-time admin credentials and set the allowed website origins.
+service: ackee
+port: 3000
+expose: true
+image: electerious/ackee
+image_tag: '3.7.1'
+env:
+  ACKEE_USERNAME: { description: Ackee administrator username, secret: false }
+  ACKEE_PASSWORD: { description: Ackee administrator password, generate: true }
+  ACKEE_ALLOW_ORIGIN: { description: Comma-separated website origins allowed to send analytics, secret: false }
+  ACKEE_MONGODB_PASSWORD: { description: Password for Ackee's MongoDB user, generate: true }
+compose: |
+  services:
+    ackee:
+      image: electerious/ackee:${IMAGE_TAG}
+      environment:
+        ACKEE_MONGODB: mongodb://admin:${ACKEE_MONGODB_PASSWORD}@db:27017/ackee?authSource=admin
+        ACKEE_USERNAME: ${ACKEE_USERNAME}
+        ACKEE_PASSWORD: ${ACKEE_PASSWORD}
+        ACKEE_ALLOW_ORIGIN: ${ACKEE_ALLOW_ORIGIN}
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: mongo:8
+      environment:
+        MONGO_INITDB_ROOT_USERNAME: admin
+        MONGO_INITDB_ROOT_PASSWORD: ${ACKEE_MONGODB_PASSWORD}
+      volumes:
+        - data:/data/db
+        - config:/data/configdb
+      healthcheck:
+        test: ["CMD-SHELL", "mongosh --quiet --username \"$${MONGO_INITDB_ROOT_USERNAME}\" --password \"$${MONGO_INITDB_ROOT_PASSWORD}\" --authenticationDatabase admin --eval \"db.adminCommand('ping').ok\""]
+        interval: 5s
+        timeout: 5s
+        retries: 30
+        start_period: 20s
+  volumes:
+    data:
+    config:

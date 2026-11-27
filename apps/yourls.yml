@@ -1,0 +1,53 @@
+id: yourls
+name: YOURLS
+category: Websites
+description: YOURLS URL shortener with its own MySQL database. Open /admin/ on first visit and sign in with the configured administrator credentials.
+service: yourls
+port: 8080
+expose: true
+image: yourls
+image_tag: 1.10.6-apache
+env:
+  YOURLS_SITE: { value: '{url}', description: Public URL of the YOURLS instance, secret: false }
+  YOURLS_USER: { description: YOURLS administrator username, secret: false }
+  YOURLS_PASS: { description: YOURLS administrator password, generate: true }
+  YOURLS_COOKIEKEY: { description: Secret used to encrypt YOURLS login cookies, generate: true }
+  YOURLS_DB_PASSWORD: { description: Password for the YOURLS database user, generate: true }
+  YOURLS_DB_ROOT_PASSWORD: { description: Password for the MySQL root account, generate: true }
+compose: |
+  services:
+    yourls:
+      image: yourls:${IMAGE_TAG}
+      environment:
+        YOURLS_SITE: ${YOURLS_SITE}
+        YOURLS_USER: ${YOURLS_USER}
+        YOURLS_PASS: ${YOURLS_PASS}
+        YOURLS_COOKIEKEY: ${YOURLS_COOKIEKEY}
+        YOURLS_PRIVATE: "true"
+        YOURLS_DB_HOST: db:3306
+        YOURLS_DB_NAME: yourls
+        YOURLS_DB_USER: yourls
+        YOURLS_DB_PASS: ${YOURLS_DB_PASSWORD}
+      volumes:
+        - user:/var/www/html/user
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: mysql:8.4
+      environment:
+        MYSQL_DATABASE: yourls
+        MYSQL_USER: yourls
+        MYSQL_PASSWORD: ${YOURLS_DB_PASSWORD}
+        MYSQL_ROOT_PASSWORD: ${YOURLS_DB_ROOT_PASSWORD}
+      volumes:
+        - db:/var/lib/mysql
+      healthcheck:
+        test: ["CMD-SHELL", "MYSQL_PWD=\"$${MYSQL_ROOT_PASSWORD}\" mysqladmin ping -h 127.0.0.1 -uroot --silent"]
+        interval: 5s
+        timeout: 3s
+        retries: 30
+        start_period: 20s
+  volumes:
+    user:
+    db:

@@ -1,0 +1,22 @@
+id: thingsboard
+name: ThingsBoard
+category: Development
+description: ThingsBoard is an IoT platform for device data, dashboards and rules with an integrated PostgreSQL database. Sign in as tenant@thingsboard.org / tenant and change the password.
+service: thingsboard
+port: 9090
+expose: true
+image: thingsboard/tb-postgres
+image_tag: 4.2.1.1
+compose: |
+  services:
+    thingsboard:
+      image: thingsboard/tb-postgres:${IMAGE_TAG}
+      environment:
+        TB_QUEUE_TYPE: in-memory
+        HTTP_FORWARD_HEADERS_STRATEGY: framework
+      volumes:
+        - data:/data
+        - logs:/var/log/thingsboard
+  volumes:
+    data:
+    logs:

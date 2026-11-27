@@ -1,0 +1,22 @@
+id: shiori
+name: Shiori
+category: Productivity
+description: Shiori is a bookmark manager with offline archives. Sign in with shiori/gopher on the first visit, then create an account and disable the default user.
+service: shiori
+port: 8080
+expose: true
+image: ghcr.io/go-shiori/shiori
+image_tag: v1.8.0
+env:
+  SHIORI_HTTP_SECRET_KEY: { description: Secret used to encrypt Shiori login sessions, generate: true }
+compose: |
+  services:
+    shiori:
+      image: ghcr.io/go-shiori/shiori:${IMAGE_TAG}
+      environment:
+        SHIORI_HTTP_SECRET_KEY: ${SHIORI_HTTP_SECRET_KEY}
+        SHIORI_DIR: /shiori
+      volumes:
+        - data:/shiori
+  volumes:
+    data:

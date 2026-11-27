@@ -1,0 +1,21 @@
+id: nginx-reverse-proxy
+name: Nginx Reverse Proxy
+category: Websites
+description: Nginx reverse proxy for forwarding HTTP requests to another URL. Enter an upstream address without a trailing slash before deployment.
+service: nginx-reverse-proxy
+port: 80
+expose: true
+image: caprover/nginx-reverse-proxy
+image_tag: '1-d6caaf2'
+env:
+  UPSTREAM_HTTP_ADDRESS: { description: HTTP or HTTPS address to proxy to, secret: false }
+  CLIENT_MAX_BODY_SIZE: { value: '256M', description: Maximum request body size, secret: false }
+  NGINX_RESOLVER_IPV6: { value: 'off', description: Whether the upstream resolver should use IPv6, secret: false }
+compose: |
+  services:
+    nginx-reverse-proxy:
+      image: caprover/nginx-reverse-proxy:${IMAGE_TAG}
+      environment:
+        UPSTREAM_HTTP_ADDRESS: ${UPSTREAM_HTTP_ADDRESS}
+        CLIENT_MAX_BODY_SIZE: ${CLIENT_MAX_BODY_SIZE}
+        NGINX_RESOLVER_IPV6: ${NGINX_RESOLVER_IPV6}

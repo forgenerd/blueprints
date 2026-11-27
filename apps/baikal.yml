@@ -1,0 +1,19 @@
+id: baikal
+name: Baïkal
+category: Productivity
+description: Baïkal is a CalDAV and CardDAV server for calendars and contacts. Complete its setup wizard on first visit, then create users and address books.
+service: baikal
+port: 80
+expose: true
+image: ckulka/baikal
+image_tag: 0.10.1-nginx-php8.2
+compose: |
+  services:
+    baikal:
+      image: ckulka/baikal:${IMAGE_TAG}
+      volumes:
+        - config:/var/www/baikal/config
+        - data:/var/www/baikal/Specific
+  volumes:
+    config:
+    data:

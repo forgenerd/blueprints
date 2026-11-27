@@ -1,0 +1,61 @@
+id: limesurvey
+name: LimeSurvey
+category: Business
+description: Online survey platform with MariaDB. Sign in with the generated administrator credentials after the first boot completes.
+service: limesurvey
+port: 80
+expose: true
+image: adamzammit/limesurvey
+image_tag: '7.12.1'
+env:
+  LIMESURVEY_DB_PASSWORD: { description: LimeSurvey database password, generate: true }
+  LIMESURVEY_DB_ROOT_PASSWORD: { description: MariaDB root password, generate: true }
+  LIMESURVEY_ADMIN_USER: { value: admin, description: Initial LimeSurvey administrator username, secret: false }
+  LIMESURVEY_ADMIN_PASSWORD: { description: Initial LimeSurvey administrator password, generate: true }
+  LIMESURVEY_ADMIN_EMAIL: { value: admin@example.com, description: Initial LimeSurvey administrator email, secret: false }
+  LIMESURVEY_ADMIN_NAME: { value: Lime Administrator, description: Initial LimeSurvey administrator display name, secret: false }
+compose: |
+  services:
+    limesurvey:
+      image: adamzammit/limesurvey:${IMAGE_TAG}
+      environment:
+        LIMESURVEY_DB_TYPE: mysql
+        LIMESURVEY_DB_HOST: db
+        LIMESURVEY_DB_PORT: "3306"
+        LIMESURVEY_DB_NAME: limesurvey
+        LIMESURVEY_DB_USER: limesurvey
+        LIMESURVEY_DB_PASSWORD: ${LIMESURVEY_DB_PASSWORD}
+        LIMESURVEY_ADMIN_USER: ${LIMESURVEY_ADMIN_USER}
+        LIMESURVEY_ADMIN_PASSWORD: ${LIMESURVEY_ADMIN_PASSWORD}
+        LIMESURVEY_ADMIN_EMAIL: ${LIMESURVEY_ADMIN_EMAIL}
+        LIMESURVEY_ADMIN_NAME: ${LIMESURVEY_ADMIN_NAME}
+        LIMESURVEY_USE_INNODB: "true"
+      volumes:
+        - plugins:/var/www/html/plugins
+        - upload:/var/www/html/upload
+        - config:/var/www/html/application/config
+        - sessions:/var/lime/sessions
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: mariadb:11.8
+      environment:
+        MYSQL_DATABASE: limesurvey
+        MYSQL_USER: limesurvey
+        MYSQL_PASSWORD: ${LIMESURVEY_DB_PASSWORD}
+        MYSQL_ROOT_PASSWORD: ${LIMESURVEY_DB_ROOT_PASSWORD}
+      volumes:
+        - db:/var/lib/mysql
+      healthcheck:
+        test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+        interval: 5s
+        timeout: 3s
+        retries: 30
+        start_period: 20s
+  volumes:
+    plugins:
+    upload:
+    config:
+    sessions:
+    db:

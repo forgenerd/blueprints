@@ -1,0 +1,21 @@
+id: node-red
+name: Node-RED
+category: Automation
+description: Node-RED low-code editor for event-driven applications. Create the first flow and configure editor authentication in its settings.
+service: node-red
+port: 1880
+expose: true
+image: nodered/node-red
+image_tag: 5.0.10-24-minimal
+env:
+  TZ: { value: 'UTC', description: Timezone used by Node-RED, secret: false }
+compose: |
+  services:
+    node-red:
+      image: nodered/node-red:${IMAGE_TAG}
+      environment:
+        TZ: ${TZ}
+      volumes:
+        - data:/data
+  volumes:
+    data:

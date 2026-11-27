@@ -1,0 +1,34 @@
+id: supabase-postgres
+name: Supabase PostgreSQL
+category: Databases
+description: Supabase PostgreSQL with common extensions preinstalled and persistent storage. Connect using the generated password and the displayed PostgreSQL URL.
+service: supabase-postgres
+port: 5432
+image: supabase/postgres
+image_tag: '15.20.0.005'
+env:
+  POSTGRES_USER: { value: postgres, description: PostgreSQL application user, secret: false }
+  POSTGRES_DB: { value: postgres, description: PostgreSQL application database, secret: false }
+  POSTGRES_PASSWORD: { description: Password for the PostgreSQL application user, generate: true }
+connection: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@{host}:5432/${POSTGRES_DB}
+compose: |
+  services:
+    supabase-postgres:
+      image: supabase/postgres:${IMAGE_TAG}
+      command:
+        - postgres
+        - -c
+        - config_file=/etc/postgresql/postgresql.conf
+      environment:
+        POSTGRES_USER: ${POSTGRES_USER}
+        POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+        POSTGRES_DB: ${POSTGRES_DB}
+      volumes:
+        - data:/var/lib/postgresql/data
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+        interval: 5s
+        timeout: 3s
+        retries: 30
+  volumes:
+    data:

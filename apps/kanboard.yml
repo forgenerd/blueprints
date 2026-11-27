@@ -1,0 +1,19 @@
+id: kanboard
+name: Kanboard
+category: Productivity
+description: Kanboard project management with SQLite and persistent attachments. Sign in as admin / admin on first visit and change the password.
+service: kanboard
+port: 80
+expose: true
+image: kanboard/kanboard
+image_tag: v1.2.58
+compose: |
+  services:
+    kanboard:
+      image: kanboard/kanboard:${IMAGE_TAG}
+      volumes:
+        - data:/var/www/app/data
+        - plugins:/var/www/app/plugins
+  volumes:
+    data:
+    plugins:

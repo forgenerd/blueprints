@@ -1,0 +1,27 @@
+id: activepieces
+name: Activepieces
+category: Automation
+description: Activepieces workflow automation. Open the app to create the first administrator account.
+service: activepieces
+port: 80
+expose: true
+image: activepieces/activepieces
+image_tag: '0.94.0'
+env:
+  AP_FRONTEND_URL: { value: '{url}', description: Public URL used for links and webhooks, secret: false }
+  AP_ENCRYPTION_KEY: { description: 32-character hexadecimal key used to encrypt connections, generate: true }
+  AP_JWT_SECRET: { description: 32-character hexadecimal key used to sign JWT tokens, generate: true }
+compose: |
+  services:
+    activepieces:
+      image: activepieces/activepieces:${IMAGE_TAG}
+      environment:
+        AP_DB_TYPE: PGLITE
+        AP_REDIS_TYPE: MEMORY
+        AP_FRONTEND_URL: ${AP_FRONTEND_URL}
+        AP_ENCRYPTION_KEY: ${AP_ENCRYPTION_KEY}
+        AP_JWT_SECRET: ${AP_JWT_SECRET}
+      volumes:
+        - data:/root/.activepieces
+  volumes:
+    data:

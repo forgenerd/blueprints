@@ -1,0 +1,20 @@
+id: transfer-sh
+name: Transfer.sh
+category: Files
+description: Command-line file sharing with persistent local storage. Upload with curl; the response includes download and deletion URLs.
+service: transfer-sh
+port: 8080
+expose: true
+image: dutchcoders/transfer.sh
+image_tag: v1.7.0-noroot
+compose: |
+  services:
+    transfer-sh:
+      image: dutchcoders/transfer.sh:${IMAGE_TAG}
+      environment:
+        PROVIDER: local
+        BASEDIR: /tmp
+      volumes:
+        - data:/tmp
+  volumes:
+    data:

@@ -1,0 +1,24 @@
+id: gotify
+name: Gotify
+category: Communication
+description: Gotify push notification server. Sign in as admin with the generated initial password and change it after first login.
+service: gotify
+port: 80
+expose: true
+image: gotify/server
+image_tag: 3.1.1
+env:
+  GOTIFY_ADMIN_PASSWORD: { description: Initial password for the Gotify admin account, generate: true }
+compose: |
+  services:
+    gotify:
+      image: gotify/server:${IMAGE_TAG}
+      environment:
+        GOTIFY_DEFAULTUSER_NAME: admin
+        GOTIFY_DEFAULTUSER_PASS: ${GOTIFY_ADMIN_PASSWORD}
+        GOTIFY_SERVER_TRUSTEDPROXIES: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+        GOTIFY_SERVER_SECURECOOKIE: "true"
+      volumes:
+        - data:/app/data
+  volumes:
+    data:

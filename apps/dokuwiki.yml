@@ -1,0 +1,17 @@
+id: dokuwiki
+name: DokuWiki
+category: Websites
+description: DokuWiki is a file-based wiki with no database. Complete the installer at /install.php on first visit to create the wiki and admin account.
+service: dokuwiki
+port: 8080
+expose: true
+image: dokuwiki/dokuwiki
+image_tag: '2026-07-14c'
+compose: |
+  services:
+    dokuwiki:
+      image: dokuwiki/dokuwiki:${IMAGE_TAG}
+      volumes:
+        - storage:/storage
+  volumes:
+    storage:

@@ -1,0 +1,23 @@
+id: traggo
+name: Traggo
+category: Productivity
+description: Tag-based time tracking with SQLite. Sign in as admin with the generated password, then change it in the user settings.
+service: traggo
+port: 3030
+expose: true
+image: traggo/server
+image_tag: 0.8.3
+env:
+  TRAGGO_DEFAULT_USER_NAME: { value: admin, description: Initial Traggo username, secret: false }
+  TRAGGO_DEFAULT_USER_PASS: { description: Initial Traggo password, generate: true }
+compose: |
+  services:
+    traggo:
+      image: traggo/server:${IMAGE_TAG}
+      environment:
+        TRAGGO_DEFAULT_USER_NAME: ${TRAGGO_DEFAULT_USER_NAME}
+        TRAGGO_DEFAULT_USER_PASS: ${TRAGGO_DEFAULT_USER_PASS}
+      volumes:
+        - data:/opt/traggo/data
+  volumes:
+    data:

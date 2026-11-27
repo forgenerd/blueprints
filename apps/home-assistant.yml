@@ -1,0 +1,31 @@
+id: home-assistant
+name: Home Assistant
+category: Automation
+description: Home automation server. Complete the onboarding wizard on first visit. Devices are reached over the network; USB and Bluetooth adapters are not available.
+service: home-assistant
+port: 8123
+expose: true
+image: ghcr.io/home-assistant/home-assistant
+image_tag: '2026.11.3'
+compose: |
+  services:
+    home-assistant:
+      image: ghcr.io/home-assistant/home-assistant:${IMAGE_TAG}
+      # Home Assistant answers 400 to proxied requests unless it trusts the proxy, and
+      # that is only configurable in configuration.yaml. On the first start, write the
+      # default configuration plus trust for private networks (forgenerd's proxy).
+      entrypoint:
+        - /bin/sh
+        - -c
+        - |
+          if [ ! -f /config/configuration.yaml ]; then
+            printf '%s\n' 'default_config:' '' 'http:' '  use_x_forwarded_for: true' '  trusted_proxies:' '    - 10.0.0.0/8' '    - 172.16.0.0/12' '    - 192.168.0.0/16' '' 'frontend:' '  themes: !include_dir_merge_named themes' '' 'automation: !include automations.yaml' 'script: !include scripts.yaml' 'scene: !include scenes.yaml' > /config/configuration.yaml
+            [ -f /config/automations.yaml ] || echo '[]' > /config/automations.yaml
+            touch /config/scripts.yaml /config/scenes.yaml
+            mkdir -p /config/themes
+          fi
+          exec /init
+      volumes:
+        - config:/config
+  volumes:
+    config:

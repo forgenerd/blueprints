@@ -1,0 +1,65 @@
+id: mcp-context-forge
+name: MCP Context Forge
+category: Development
+description: MCP Context Forge gateway and registry with PostgreSQL and Valkey. Sign in to the admin UI with admin@example.com and the generated password.
+service: gateway
+port: 4444
+expose: true
+image: ghcr.io/ibm/mcp-context-forge
+image_tag: '0.9.0'
+env:
+  MCP_JWT_SECRET: { description: Secret used to sign gateway tokens, generate: true }
+  MCP_AUTH_ENCRYPTION_SECRET: { description: Secret used to encrypt stored authentication data, generate: true }
+  MCP_ADMIN_PASSWORD: { description: Initial password for the admin@example.com account, generate: true }
+  MCP_URL: { value: '{url}', description: Public URL used for gateway CORS and cookies, secret: false }
+  MCP_DB_PASSWORD: { description: Password for the gateway's PostgreSQL database, generate: true }
+compose: |
+  services:
+    gateway:
+      image: ghcr.io/ibm/mcp-context-forge:${IMAGE_TAG}
+      environment:
+        HOST: 0.0.0.0
+        PORT: "4444"
+        ENVIRONMENT: production
+        APP_DOMAIN: ${MCP_URL}
+        MCPGATEWAY_UI_ENABLED: "true"
+        MCPGATEWAY_ADMIN_API_ENABLED: "true"
+        AUTH_REQUIRED: "true"
+        SECURE_COOKIES: "true"
+        JWT_SECRET_KEY: ${MCP_JWT_SECRET}
+        AUTH_ENCRYPTION_SECRET: ${MCP_AUTH_ENCRYPTION_SECRET}
+        PLATFORM_ADMIN_EMAIL: admin@example.com
+        PLATFORM_ADMIN_PASSWORD: ${MCP_ADMIN_PASSWORD}
+        DATABASE_URL: postgresql+psycopg://mcp:${MCP_DB_PASSWORD}@db:5432/mcp
+        CACHE_TYPE: redis
+        REDIS_URL: redis://cache:6379/0
+      depends_on:
+        db:
+          condition: service_healthy
+        cache:
+          condition: service_healthy
+    db:
+      image: postgres:18-alpine
+      environment:
+        POSTGRES_USER: mcp
+        POSTGRES_PASSWORD: ${MCP_DB_PASSWORD}
+        POSTGRES_DB: mcp
+      volumes:
+        - db:/var/lib/postgresql
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U mcp -d mcp"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+    cache:
+      image: valkey/valkey:9-alpine
+      volumes:
+        - cache:/data
+      healthcheck:
+        test: ["CMD", "valkey-cli", "ping"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    db:
+    cache:

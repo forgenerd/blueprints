@@ -1,0 +1,91 @@
+id: invidious
+name: Invidious
+category: Media
+description: Invidious alternative YouTube front end with companion playback, PostgreSQL and persistent data. Enter the public hostname without https://, then open the site to use it.
+service: invidious
+port: 3000
+expose: true
+image: quay.io/invidious/invidious
+image_tag: '2.20261114.0'
+env:
+  INVIDIOUS_DOMAIN: { description: "Public hostname without https://, for example videos.example.com", secret: false }
+  INVIDIOUS_DB_PASSWORD: { description: Password for Invidious's PostgreSQL database, generate: true }
+  INVIDIOUS_HMAC_KEY: { description: HMAC key used to sign Invidious sessions and URLs, generate: true }
+  INVIDIOUS_COMPANION_KEY: { description: Exactly 16-character shared secret for Invidious companion playback }
+compose: |
+  services:
+    schema:
+      image: quay.io/invidious/invidious:${IMAGE_TAG}
+      user: "0:0"
+      command:
+        - /bin/sh
+        - -c
+        - |
+          set -eu
+          mkdir -p /schema/sql
+          cp /invidious/config/sql/*.sql /schema/sql/
+          printf '%s\n' \
+            '#!/bin/sh' \
+            'set -eu' \
+            'for file in channels.sql videos.sql channel_videos.sql users.sql session_ids.sql nonces.sql annotations.sql playlists.sql playlist_videos.sql; do' \
+            '  psql --username "$${POSTGRES_USER}" --dbname "$${POSTGRES_DB}" < "/docker-entrypoint-initdb.d/sql/$${file}"' \
+            'done' > /schema/00-init.sh
+          chmod +x /schema/00-init.sh
+      volumes:
+        - schema:/schema
+    db:
+      image: postgres:14-alpine
+      environment:
+        POSTGRES_DB: invidious
+        POSTGRES_USER: kemal
+        POSTGRES_PASSWORD: ${INVIDIOUS_DB_PASSWORD}
+      volumes:
+        - db:/var/lib/postgresql/data
+        - schema:/docker-entrypoint-initdb.d
+      depends_on:
+        schema:
+          condition: service_completed_successfully
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+        interval: 5s
+        timeout: 3s
+        retries: 30
+        start_period: 20s
+    companion:
+      image: quay.io/invidious/invidious-companion:2026.11.27-2476628
+      environment:
+        SERVER_SECRET_KEY: ${INVIDIOUS_COMPANION_KEY}
+      volumes:
+        - companion-cache:/var/tmp/youtubei.js
+    invidious:
+      image: quay.io/invidious/invidious:${IMAGE_TAG}
+      environment:
+        INVIDIOUS_CONFIG: |
+          db:
+            dbname: invidious
+            user: kemal
+            password: "${INVIDIOUS_DB_PASSWORD}"
+            host: db
+            port: 5432
+          check_tables: true
+          invidious_companion:
+            - private_url: http://companion:8282/companion
+          invidious_companion_key: "${INVIDIOUS_COMPANION_KEY}"
+          external_port: 443
+          domain: ${INVIDIOUS_DOMAIN}
+          https_only: true
+          hmac_key: "${INVIDIOUS_HMAC_KEY}"
+      depends_on:
+        db:
+          condition: service_healthy
+        companion:
+          condition: service_healthy
+      healthcheck:
+        test: ["CMD-SHELL", "wget -nv --tries=1 --spider http://127.0.0.1:3000/api/v1/stats || exit 1"]
+        interval: 30s
+        timeout: 5s
+        retries: 3
+  volumes:
+    db:
+    schema:
+    companion-cache:

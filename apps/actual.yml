@@ -1,0 +1,17 @@
+id: actual
+name: Actual Budget
+category: Business
+description: Actual Budget envelope-based finance app. Create the first account on first visit and use HTTPS for the public deployment.
+service: actual
+port: 5006
+expose: true
+image: actualbudget/actual-server
+image_tag: '26.11.0'
+compose: |
+  services:
+    actual:
+      image: actualbudget/actual-server:${IMAGE_TAG}
+      volumes:
+        - data:/data
+  volumes:
+    data:

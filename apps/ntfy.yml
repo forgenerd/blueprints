@@ -1,0 +1,25 @@
+id: ntfy
+name: ntfy
+category: Communication
+description: ntfy HTTP notification server for publishing and subscribing to topics. Create the first user with the ntfy user command before publishing private topics.
+service: ntfy
+port: 80
+expose: true
+image: binwiederhier/ntfy
+image_tag: v2.38.3
+env:
+  NTFY_URL: { value: '{url}', description: Public URL of the ntfy server, secret: false }
+compose: |
+  services:
+    ntfy:
+      image: binwiederhier/ntfy:${IMAGE_TAG}
+      environment:
+        NTFY_BASE_URL: ${NTFY_URL}
+        NTFY_BEHIND_PROXY: "true"
+        NTFY_CACHE_FILE: /var/cache/ntfy/cache.db
+        NTFY_AUTH_FILE: /var/cache/ntfy/auth.db
+        NTFY_AUTH_DEFAULT_ACCESS: deny-all
+      volumes:
+        - cache:/var/cache/ntfy
+  volumes:
+    cache:

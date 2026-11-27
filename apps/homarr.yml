@@ -1,0 +1,26 @@
+id: homarr
+name: Homarr
+category: Admin tools
+description: Homarr server dashboard with persistent app data. Create the administrator account on first visit; Docker integration is disabled because host sockets are unavailable.
+service: homarr
+port: 7575
+expose: true
+image: ghcr.io/homarr-labs/homarr
+image_tag: 'v2.14.0'
+env:
+  HOMARR_AUTH_SECRET: { description: 64-character hexadecimal secret used to sign Homarr sessions, generate: true }
+  HOMARR_URL: { value: '{url}', description: Public URL used by Homarr for origins and secure cookies, secret: false }
+  HOMARR_SECRET_ENCRYPTION_KEY: { description: 64-character hexadecimal key used to encrypt Homarr secrets, generate: true }
+compose: |
+  services:
+    homarr:
+      image: ghcr.io/homarr-labs/homarr:${IMAGE_TAG}
+      environment:
+        AUTH_SECRET: ${HOMARR_AUTH_SECRET}
+        BASE_URL: ${HOMARR_URL}
+        SECRET_ENCRYPTION_KEY: ${HOMARR_SECRET_ENCRYPTION_KEY}
+        ENABLE_DOCKER: "false"
+      volumes:
+        - data:/appdata
+  volumes:
+    data:

@@ -1,0 +1,25 @@
+id: qbittorrent
+name: qBittorrent
+category: Media
+description: qBittorrent BitTorrent client. Read the first-start log for the temporary admin password and change it in WebUI settings; peer ports are not published.
+service: qbittorrent
+port: 8080
+expose: true
+image: lscr.io/linuxserver/qbittorrent
+image_tag: 5.3.1
+compose: |
+  services:
+    qbittorrent:
+      image: lscr.io/linuxserver/qbittorrent:${IMAGE_TAG}
+      environment:
+        PUID: "1000"
+        PGID: "1000"
+        TZ: Etc/UTC
+        WEBUI_PORT: "8080"
+        TORRENTING_PORT: "6881"
+      volumes:
+        - config:/config
+        - downloads:/downloads
+  volumes:
+    config:
+    downloads:

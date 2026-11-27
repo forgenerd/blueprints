@@ -1,0 +1,40 @@
+id: hasura
+name: Hasura
+category: Development
+description: Hasura GraphQL Engine with PostgreSQL metadata storage. Open the console and use the generated admin secret to connect databases and configure the API.
+service: hasura
+port: 8080
+expose: true
+image: hasura/graphql-engine
+image_tag: v2.51.9-ce
+env:
+  HASURA_ADMIN_SECRET: { description: Secret required to access the Hasura console and admin API, generate: true }
+  HASURA_DB_PASSWORD: { description: Password for Hasura's PostgreSQL database, generate: true }
+compose: |
+  services:
+    hasura:
+      image: hasura/graphql-engine:${IMAGE_TAG}
+      environment:
+        HASURA_GRAPHQL_METADATA_DATABASE_URL: postgres://hasura:${HASURA_DB_PASSWORD}@db:5432/hasura
+        PG_DATABASE_URL: postgres://hasura:${HASURA_DB_PASSWORD}@db:5432/hasura
+        HASURA_GRAPHQL_ENABLE_CONSOLE: "true"
+        HASURA_GRAPHQL_ADMIN_SECRET: ${HASURA_ADMIN_SECRET}
+        HASURA_GRAPHQL_ENABLED_LOG_TYPES: startup, http-log, webhook-log, websocket-log, query-log
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: postgres:18-alpine
+      environment:
+        POSTGRES_USER: hasura
+        POSTGRES_PASSWORD: ${HASURA_DB_PASSWORD}
+        POSTGRES_DB: hasura
+      volumes:
+        - db:/var/lib/postgresql
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U hasura -d hasura"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    db:

@@ -1,0 +1,37 @@
+id: influxdb
+name: InfluxDB
+category: Databases
+description: InfluxDB 2 time-series database, set up with an organization, a bucket and an admin token. Other apps connect at <app-name>:8086.
+service: influxdb
+port: 8086
+image: influxdb
+image_tag: 2-alpine
+env:
+  DOCKER_INFLUXDB_INIT_USERNAME: { value: admin, description: Admin user created on first start, secret: false }
+  DOCKER_INFLUXDB_INIT_PASSWORD: { description: Password for the admin user, generate: true }
+  DOCKER_INFLUXDB_INIT_ORG: { value: app, description: Organization created on first start, secret: false }
+  DOCKER_INFLUXDB_INIT_BUCKET: { value: app, description: Bucket created on first start, secret: false }
+  DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: { description: Admin API token, generate: true }
+connection: http://{host}:8086
+compose: |
+  services:
+    influxdb:
+      image: influxdb:${IMAGE_TAG}
+      environment:
+        DOCKER_INFLUXDB_INIT_MODE: setup
+        DOCKER_INFLUXDB_INIT_USERNAME: ${DOCKER_INFLUXDB_INIT_USERNAME}
+        DOCKER_INFLUXDB_INIT_PASSWORD: ${DOCKER_INFLUXDB_INIT_PASSWORD}
+        DOCKER_INFLUXDB_INIT_ORG: ${DOCKER_INFLUXDB_INIT_ORG}
+        DOCKER_INFLUXDB_INIT_BUCKET: ${DOCKER_INFLUXDB_INIT_BUCKET}
+        DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: ${DOCKER_INFLUXDB_INIT_ADMIN_TOKEN}
+      volumes:
+        - data:/var/lib/influxdb2
+        - config:/etc/influxdb2
+      healthcheck:
+        test: ["CMD", "influx", "ping"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    data:
+    config:

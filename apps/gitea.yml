@@ -1,0 +1,23 @@
+id: gitea
+name: Gitea
+category: Development
+description: Gitea 1.27 self-hosted Git with SQLite. Choose SQLite on the setup page; clone over HTTPS (SSH is not exposed).
+service: gitea
+port: 3000
+expose: true
+image: gitea/gitea
+image_tag: '1.27'
+env:
+  GITEA_ROOT_URL: { value: '{url}', description: Public URL used in clone links and emails, secret: false }
+compose: |
+  services:
+    gitea:
+      image: gitea/gitea:${IMAGE_TAG}
+      environment:
+        GITEA__server__ROOT_URL: ${GITEA_ROOT_URL}
+        GITEA__server__DISABLE_SSH: "true"
+        GITEA__database__DB_TYPE: sqlite3
+      volumes:
+        - data:/data
+  volumes:
+    data:

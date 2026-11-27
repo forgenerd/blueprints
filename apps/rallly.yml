@@ -1,0 +1,62 @@
+id: rallly
+name: Rallly
+category: Productivity
+description: Date-polling and scheduling app with PostgreSQL. Provide SMTP and S3-compatible storage settings, then sign in and claim the admin account at /control-panel.
+service: rallly
+port: 3000
+expose: true
+image: lukevella/rallly
+image_tag: 4.17.2
+env:
+  RALLLY_URL: { value: '{url}', description: Public URL of Rallly, secret: false }
+  RALLLY_SECRET_PASSWORD: { description: Secret used to encrypt Rallly sessions, generate: true }
+  RALLLY_SUPPORT_EMAIL: { description: Support and sender email address for Rallly }
+  RALLLY_INITIAL_ADMIN_EMAIL: { description: Email address allowed to claim the initial admin role, secret: false }
+  RALLLY_SMTP_HOST: { description: SMTP server used for magic-link sign-in emails }
+  RALLLY_SMTP_PORT: { value: '587', description: SMTP server port, secret: false }
+  RALLLY_SMTP_SECURE: { value: 'false', description: Use implicit TLS for SMTP, secret: false }
+  RALLLY_S3_ENDPOINT: { description: S3-compatible API endpoint for uploaded assets }
+  RALLLY_S3_BUCKET: { description: S3 bucket used for uploaded assets, secret: false }
+  RALLLY_S3_REGION: { value: us-east-1, description: S3 region, secret: false }
+  RALLLY_S3_ACCESS_KEY: { description: S3 access key for uploaded assets }
+  RALLLY_S3_SECRET_KEY: { description: S3 secret key for uploaded assets }
+  RALLLY_DB_PASSWORD: { description: Password for Rallly's PostgreSQL database, generate: true }
+compose: |
+  services:
+    rallly:
+      image: lukevella/rallly:${IMAGE_TAG}
+      environment:
+        NODE_ENV: production
+        NEXT_PUBLIC_BASE_URL: ${RALLLY_URL}
+        NEXT_PUBLIC_SELF_HOSTED: "true"
+        SECRET_PASSWORD: ${RALLLY_SECRET_PASSWORD}
+        SUPPORT_EMAIL: ${RALLLY_SUPPORT_EMAIL}
+        INITIAL_ADMIN_EMAIL: ${RALLLY_INITIAL_ADMIN_EMAIL}
+        SMTP_HOST: ${RALLLY_SMTP_HOST}
+        SMTP_PORT: ${RALLLY_SMTP_PORT}
+        SMTP_SECURE: ${RALLLY_SMTP_SECURE}
+        DATABASE_URL: postgresql://rallly:${RALLLY_DB_PASSWORD}@db:5432/rallly
+        S3_ENDPOINT: ${RALLLY_S3_ENDPOINT}
+        S3_BUCKET_NAME: ${RALLLY_S3_BUCKET}
+        S3_REGION: ${RALLLY_S3_REGION}
+        S3_ACCESS_KEY_ID: ${RALLLY_S3_ACCESS_KEY}
+        S3_SECRET_ACCESS_KEY: ${RALLLY_S3_SECRET_KEY}
+        TRUSTED_PROXIES: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: postgres:18-alpine
+      environment:
+        POSTGRES_USER: rallly
+        POSTGRES_PASSWORD: ${RALLLY_DB_PASSWORD}
+        POSTGRES_DB: rallly
+      volumes:
+        - db:/var/lib/postgresql
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U rallly -d rallly"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    db:

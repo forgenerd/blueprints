@@ -1,0 +1,14 @@
+id: redlib
+name: Redlib
+category: Websites
+description: Private Reddit front end without ads and trackers. Open the app URL to browse Reddit through the Redlib interface.
+service: redlib
+port: 8080
+expose: true
+image: quay.io/redlib/redlib
+image_tag: sha-ba116c1
+compose: |
+  services:
+    redlib:
+      image: quay.io/redlib/redlib:${IMAGE_TAG}
+      user: nobody

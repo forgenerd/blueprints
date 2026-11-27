@@ -1,0 +1,26 @@
+id: legejo
+name: Legejo
+category: Media
+description: Legejo self-hosted EPUB, PDF and audiobook library with browser reading, Kobo sync and OPDS. Sign in with the generated initial admin account.
+service: legejo
+port: 3000
+expose: true
+image: slurvdjur/legejo
+image_tag: 1.50.1
+env:
+  LEGEJO_PUBLIC_URL: { value: '{url}', description: 'Public URL used for links, Kobo sync and federation', secret: false }
+  LEGEJO_ADMIN_USER: { value: admin, description: Initial administrator username, secret: false }
+  LEGEJO_ADMIN_PASSWORD: { description: Initial administrator password, generate: true }
+compose: |
+  services:
+    legejo:
+      image: slurvdjur/legejo:${IMAGE_TAG}
+      environment:
+        LEGEJO_PUBLIC_URL: ${LEGEJO_PUBLIC_URL}
+        LEGEJO_ADMIN_USER: ${LEGEJO_ADMIN_USER}
+        LEGEJO_ADMIN_PASSWORD: ${LEGEJO_ADMIN_PASSWORD}
+        LEGEJO_CLIENT_IP_HEADER: X-Forwarded-For
+      volumes:
+        - data:/data
+  volumes:
+    data:

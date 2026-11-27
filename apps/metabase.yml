@@ -1,0 +1,42 @@
+id: metabase
+name: Metabase
+category: Analytics
+description: Metabase business intelligence dashboards, with its own PostgreSQL for settings. Create the admin account on first visit.
+service: metabase
+port: 3000
+expose: true
+image: metabase/metabase
+image_tag: v0.65.7.3
+env:
+  MB_ENCRYPTION_SECRET_KEY: { description: Encrypts saved database connection details, generate: true }
+  METABASE_DB_PASSWORD: { description: Password for Metabase's own database, generate: true }
+compose: |
+  services:
+    metabase:
+      image: metabase/metabase:${IMAGE_TAG}
+      environment:
+        MB_DB_TYPE: postgres
+        MB_DB_HOST: db
+        MB_DB_PORT: "5432"
+        MB_DB_DBNAME: metabase
+        MB_DB_USER: metabase
+        MB_DB_PASS: ${METABASE_DB_PASSWORD}
+        MB_ENCRYPTION_SECRET_KEY: ${MB_ENCRYPTION_SECRET_KEY}
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: postgres:18-alpine
+      environment:
+        POSTGRES_USER: metabase
+        POSTGRES_PASSWORD: ${METABASE_DB_PASSWORD}
+        POSTGRES_DB: metabase
+      volumes:
+        - db:/var/lib/postgresql
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U metabase -d metabase"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    db:

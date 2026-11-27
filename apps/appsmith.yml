@@ -1,0 +1,23 @@
+id: appsmith
+name: Appsmith
+category: Development
+description: Appsmith internal application builder. Complete the administrator account form on first visit.
+service: appsmith
+port: 80
+expose: true
+image: appsmith/appsmith-ce
+image_tag: 'v2.7.2'
+env:
+  APPSMITH_ENCRYPTION_PASSWORD: { description: Password used to encrypt Appsmith data, generate: true }
+  APPSMITH_ENCRYPTION_SALT: { description: Salt used to encrypt Appsmith data, generate: true }
+compose: |
+  services:
+    appsmith:
+      image: appsmith/appsmith-ce:${IMAGE_TAG}
+      environment:
+        APPSMITH_ENCRYPTION_PASSWORD: ${APPSMITH_ENCRYPTION_PASSWORD}
+        APPSMITH_ENCRYPTION_SALT: ${APPSMITH_ENCRYPTION_SALT}
+      volumes:
+        - data:/appsmith-stacks
+  volumes:
+    data:

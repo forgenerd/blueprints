@@ -1,0 +1,32 @@
+id: raneto
+name: Raneto
+category: Productivity
+description: Markdown-powered knowledge base with browser editing. Sign in with the generated editor password, then create pages in the web editor.
+service: raneto
+port: 8080
+expose: true
+image: raneto/raneto
+image_tag: 0.18.1
+env:
+  RANETO_URL: { value: '{url}', description: Public URL of the knowledge base, secret: false }
+  RANETO_SESSION_SECRET: { description: Secret used to sign Raneto sessions, generate: true }
+  RANETO_ADMIN_USERNAME: { value: editor, description: Initial Raneto editor username, secret: false }
+  RANETO_ADMIN_PASSWORD: { description: Password for the initial Raneto editor, generate: true }
+compose: |
+  services:
+    raneto:
+      image: raneto/raneto:${IMAGE_TAG}
+      environment:
+        SESSION_SECRET: ${RANETO_SESSION_SECRET}
+        ADMIN_USERNAME: ${RANETO_ADMIN_USERNAME}
+        ADMIN_PASSWORD: ${RANETO_ADMIN_PASSWORD}
+        CONTENT_DIR: /opt/raneto/content/pages
+        BASE_URL: ${RANETO_URL}
+        ADDRESS: 0.0.0.0
+        PORT: "8080"
+        AUTHENTICATION: "true"
+        ALLOW_EDITING: "true"
+      volumes:
+        - content:/opt/raneto/content
+  volumes:
+    content:

@@ -1,0 +1,72 @@
+id: directus
+name: Directus
+category: Websites
+description: Directus provides a REST and GraphQL API with an admin app for SQL data. Sign in with the generated administrator credentials on first visit.
+service: directus
+port: 8055
+expose: true
+image: directus/directus
+image_tag: 12.7.0
+env:
+  DIRECTUS_URL: { value: '{url}', description: Public URL of the Directus instance, secret: false }
+  DIRECTUS_KEY: { description: Directus public encryption key, generate: true }
+  DIRECTUS_SECRET: { description: Directus secret encryption key, generate: true }
+  DIRECTUS_DB_PASSWORD: { description: Password for the Directus database, generate: true }
+  DIRECTUS_ADMIN_EMAIL: { value: admin@example.com, description: Initial administrator email, secret: false }
+  DIRECTUS_ADMIN_PASSWORD: { description: Initial administrator password, generate: true }
+compose: |
+  services:
+    directus:
+      image: directus/directus:${IMAGE_TAG}
+      environment:
+        KEY: ${DIRECTUS_KEY}
+        SECRET: ${DIRECTUS_SECRET}
+        PUBLIC_URL: ${DIRECTUS_URL}
+        DB_CLIENT: pg
+        DB_HOST: db
+        DB_PORT: 5432
+        DB_DATABASE: directus
+        DB_USER: directus
+        DB_PASSWORD: ${DIRECTUS_DB_PASSWORD}
+        CACHE_ENABLED: 'true'
+        CACHE_STORE: redis
+        REDIS: redis://cache:6379
+        WEBSOCKETS_ENABLED: 'true'
+        ADMIN_EMAIL: ${DIRECTUS_ADMIN_EMAIL}
+        ADMIN_PASSWORD: ${DIRECTUS_ADMIN_PASSWORD}
+      volumes:
+        - uploads:/directus/uploads
+        - extensions:/directus/extensions
+      depends_on:
+        db:
+          condition: service_healthy
+        cache:
+          condition: service_healthy
+    db:
+      image: postgres:18-alpine
+      environment:
+        POSTGRES_DB: directus
+        POSTGRES_USER: directus
+        POSTGRES_PASSWORD: ${DIRECTUS_DB_PASSWORD}
+      volumes:
+        - db:/var/lib/postgresql
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U directus -d directus"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+    cache:
+      image: redis:8-alpine
+      command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+      volumes:
+        - cache:/data
+      healthcheck:
+        test: ["CMD", "redis-cli", "ping"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    uploads:
+    extensions:
+    db:
+    cache:

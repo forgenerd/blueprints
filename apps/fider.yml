@@ -1,0 +1,50 @@
+id: fider
+name: Fider
+category: Business
+description: Customer feedback platform with PostgreSQL. Configure the required SMTP settings, then use the emailed link to create the first account.
+service: fider
+port: 3000
+expose: true
+image: getfider/fider
+image_tag: v0.41.0
+env:
+  FIDER_URL: { value: '{url}', description: Public URL used in sign-in links, secret: false }
+  FIDER_DB_PASSWORD: { description: Password for Fider's PostgreSQL user, generate: true }
+  FIDER_JWT_SECRET: { description: Secret used to sign Fider sessions, generate: true }
+  FIDER_EMAIL_NOREPLY: { description: Sender address for Fider email, secret: false }
+  FIDER_SMTP_HOST: { description: SMTP server hostname }
+  FIDER_SMTP_PORT: { value: '587', description: SMTP server port, secret: false }
+  FIDER_SMTP_USERNAME: { description: SMTP username }
+  FIDER_SMTP_PASSWORD: { description: SMTP password }
+compose: |
+  services:
+    fider:
+      image: getfider/fider:${IMAGE_TAG}
+      environment:
+        BASE_URL: ${FIDER_URL}
+        DATABASE_URL: postgres://fider:${FIDER_DB_PASSWORD}@db:5432/fider?sslmode=disable
+        JWT_SECRET: ${FIDER_JWT_SECRET}
+        EMAIL_NOREPLY: ${FIDER_EMAIL_NOREPLY}
+        EMAIL: smtp
+        EMAIL_SMTP_HOST: ${FIDER_SMTP_HOST}
+        EMAIL_SMTP_PORT: ${FIDER_SMTP_PORT}
+        EMAIL_SMTP_USERNAME: ${FIDER_SMTP_USERNAME}
+        EMAIL_SMTP_PASSWORD: ${FIDER_SMTP_PASSWORD}
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: postgres:18-alpine
+      environment:
+        POSTGRES_USER: fider
+        POSTGRES_PASSWORD: ${FIDER_DB_PASSWORD}
+        POSTGRES_DB: fider
+      volumes:
+        - db:/var/lib/postgresql
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U fider -d fider"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    db:

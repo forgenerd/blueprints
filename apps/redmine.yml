@@ -1,0 +1,48 @@
+id: redmine
+name: Redmine
+category: Productivity
+description: Redmine project management with PostgreSQL and persistent files, plugins, and themes. Sign in with admin / admin on first visit and change the password.
+service: redmine
+port: 3000
+expose: true
+image: redmine
+image_tag: 6.1.6-alpine3.23
+env:
+  REDMINE_DB_PASSWORD: { description: Password for Redmine's PostgreSQL user, generate: true }
+  REDMINE_SECRET_KEY_BASE: { description: Rails secret used to sign Redmine sessions, generate: true }
+compose: |
+  services:
+    redmine:
+      image: redmine:${IMAGE_TAG}
+      environment:
+        REDMINE_DB_POSTGRES: db
+        REDMINE_DB_PORT: "5432"
+        REDMINE_DB_DATABASE: redmine
+        REDMINE_DB_USERNAME: redmine
+        REDMINE_DB_PASSWORD: ${REDMINE_DB_PASSWORD}
+        SECRET_KEY_BASE: ${REDMINE_SECRET_KEY_BASE}
+      volumes:
+        - files:/usr/src/redmine/files
+        - themes:/usr/src/redmine/public/themes
+        - plugins:/usr/src/redmine/plugins
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: postgres:18-alpine
+      environment:
+        POSTGRES_USER: redmine
+        POSTGRES_PASSWORD: ${REDMINE_DB_PASSWORD}
+        POSTGRES_DB: redmine
+      volumes:
+        - db:/var/lib/postgresql
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U redmine -d redmine"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    files:
+    themes:
+    plugins:
+    db:

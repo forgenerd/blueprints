@@ -1,0 +1,13 @@
+id: prerender
+name: Prerender
+category: Websites
+description: Headless Chrome service that renders pages, screenshots, PDFs and HAR files over HTTP. Request /render?url=https://example.com after deployment.
+service: prerender
+port: 3000
+expose: true
+image: tvanro/prerender-alpine
+image_tag: '7.2.0'
+compose: |
+  services:
+    prerender:
+      image: tvanro/prerender-alpine:${IMAGE_TAG}

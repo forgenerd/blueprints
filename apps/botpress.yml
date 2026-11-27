@@ -1,0 +1,68 @@
+id: botpress
+name: Botpress
+category: Automation
+description: Botpress v12 chatbot platform with PostgreSQL and Valkey. Create the administrator account on first visit.
+service: botpress
+port: 3000
+expose: true
+image: botpress/server
+image_tag: v12_31_10
+env:
+  BOTPRESS_URL: { value: '{url}', description: Public URL for Botpress, secret: false }
+  BOTPRESS_DB_PASSWORD: { description: Password for Botpress's PostgreSQL user, generate: true }
+  BOTPRESS_REDIS_PASSWORD: { description: Password for Botpress's Valkey cache, generate: true }
+compose: |
+  services:
+    botpress:
+      image: botpress/server:${IMAGE_TAG}
+      environment:
+        DATABASE_URL: postgres://botpress:${BOTPRESS_DB_PASSWORD}@db:5432/botpress
+        REDIS_URL: redis://cache:6379?password=${BOTPRESS_REDIS_PASSWORD}
+        EXTERNAL_URL: ${BOTPRESS_URL}
+        BP_MODULE_NLU_DUCKLINGURL: http://lang:8000
+        BP_MODULE_NLU_LANGUAGESOURCES: '[{"endpoint":"http://lang:3100"}]'
+        BP_PRODUCTION: "true"
+        BPFS_STORAGE: database
+      depends_on:
+        db:
+          condition: service_healthy
+        cache:
+          condition: service_healthy
+        lang:
+          condition: service_started
+      volumes:
+        - data:/botpress/data
+    lang:
+      image: botpress/server:${IMAGE_TAG}
+      user: root
+      command: ["bash", "-c", "./duckling -p 8000 & exec ./bp lang --langDir /botpress/lang --port 3100"]
+      volumes:
+        - lang:/botpress/lang
+    db:
+      image: postgres:18-alpine
+      environment:
+        POSTGRES_USER: botpress
+        POSTGRES_PASSWORD: ${BOTPRESS_DB_PASSWORD}
+        POSTGRES_DB: botpress
+      volumes:
+        - db:/var/lib/postgresql
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U botpress -d botpress"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+    cache:
+      image: valkey/valkey:9-alpine
+      command: ["valkey-server", "--requirepass", "${BOTPRESS_REDIS_PASSWORD}"]
+      volumes:
+        - cache:/data
+      healthcheck:
+        test: ["CMD-SHELL", "valkey-cli -a \"${BOTPRESS_REDIS_PASSWORD}\" ping | grep -q PONG"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    data:
+    lang:
+    db:
+    cache:

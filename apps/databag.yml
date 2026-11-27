@@ -1,0 +1,21 @@
+id: databag
+name: Databag
+category: Communication
+description: Federated private chat for browser and mobile clients. Use the generated administrator password to create the first account in the setup screen.
+service: databag
+port: 7000
+expose: true
+image: balzack/databag
+image_tag: 0.1.18
+env:
+  DATABAG_ADMIN_PASSWORD: { description: Initial administrator password, generate: true }
+compose: |
+  services:
+    databag:
+      image: balzack/databag:${IMAGE_TAG}
+      environment:
+        ADMIN: ${DATABAG_ADMIN_PASSWORD}
+      volumes:
+        - data:/var/lib/databag
+  volumes:
+    data:

@@ -1,0 +1,41 @@
+id: eclipse-mosquitto
+name: Eclipse Mosquitto
+category: Databases
+description: MQTT message broker with persistent data and password authentication. Other apps connect at <app-name>:1883.
+service: eclipse-mosquitto
+port: 1883
+image: eclipse-mosquitto
+image_tag: 2.1.4-alpine
+env:
+  MOSQUITTO_PASSWORD: { description: Password for the MQTT broker user, generate: true }
+connection: mqtt://app:${MOSQUITTO_PASSWORD}@{host}:1883
+compose: |
+  services:
+    eclipse-mosquitto:
+      image: eclipse-mosquitto:${IMAGE_TAG}
+      environment:
+        MOSQUITTO_PASSWORD: ${MOSQUITTO_PASSWORD}
+      command:
+        - /bin/sh
+        - -c
+        - |
+          umask 077
+          mosquitto_passwd -b -c /mosquitto/config/passwd app "$${MOSQUITTO_PASSWORD}"
+          printf '%s\n' \
+            'persistence true' \
+            'persistence_location /mosquitto/data/' \
+            'log_dest file /mosquitto/log/mosquitto.log' \
+            'listener 1883' \
+            'allow_anonymous false' \
+            'password_file /mosquitto/config/passwd' \
+            > /mosquitto/config/mosquitto.conf
+          chown 1883:1883 /mosquitto/config/mosquitto.conf /mosquitto/config/passwd
+          exec /usr/sbin/mosquitto -c /mosquitto/config/mosquitto.conf
+      volumes:
+        - config:/mosquitto/config
+        - data:/mosquitto/data
+        - log:/mosquitto/log
+  volumes:
+    config:
+    data:
+    log:

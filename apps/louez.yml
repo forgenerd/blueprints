@@ -1,0 +1,70 @@
+id: louez
+name: Louez
+category: Business
+description: Equipment rental platform with a storefront and reservation back office. Create the first store owner account on the dashboard, then add products and availability.
+service: louez
+port: 3000
+expose: true
+image: synapsr/louez
+image_tag: '2.3.1'
+env:
+  LOUEZ_URL: { value: '{url}', description: Public URL of the storefront and dashboard, secret: false }
+  LOUEZ_APP_DOMAIN: { description: 'Public hostname without https://, used by the standalone store', secret: false }
+  AUTH_SECRET: { description: Secret used for Louez sessions, generate: true }
+  LOUEZ_DB_PASSWORD: { description: MySQL password, generate: true }
+  LOUEZ_DB_ROOT_PASSWORD: { description: MySQL root password, generate: true }
+  LOUEZ_STORAGE_SECRET: { description: S3-compatible storage secret key, generate: true }
+compose: |
+  services:
+    louez:
+      image: synapsr/louez:${IMAGE_TAG}
+      environment:
+        LOUEZ_MODE: standalone
+        DATABASE_URL: mysql://louez:${LOUEZ_DB_PASSWORD}@db:3306/louez
+        AUTH_URL: ${LOUEZ_URL}
+        AUTH_SECRET: ${AUTH_SECRET}
+        AUTH_TRUST_HOST: "true"
+        NEXT_PUBLIC_APP_URL: ${LOUEZ_URL}
+        NEXT_PUBLIC_APP_DOMAIN: ${LOUEZ_APP_DOMAIN}
+        S3_ENDPOINT: http://storage:9000
+        S3_REGION: us-east-1
+        S3_BUCKET: louez
+        S3_ACCESS_KEY_ID: louez
+        S3_SECRET_ACCESS_KEY: ${LOUEZ_STORAGE_SECRET}
+        S3_PUBLIC_URL: /files
+      volumes:
+        - data:/app/data
+      depends_on:
+        db:
+          condition: service_healthy
+        storage:
+          condition: service_started
+    db:
+      image: mysql:8.4
+      environment:
+        MYSQL_DATABASE: louez
+        MYSQL_USER: louez
+        MYSQL_PASSWORD: ${LOUEZ_DB_PASSWORD}
+        MYSQL_ROOT_PASSWORD: ${LOUEZ_DB_ROOT_PASSWORD}
+      volumes:
+        - db:/var/lib/mysql
+      healthcheck:
+        test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+        interval: 5s
+        timeout: 3s
+        retries: 30
+        start_period: 20s
+    storage:
+      image: rustfs/rustfs:1.0.7
+      environment:
+        RUSTFS_ACCESS_KEY: louez
+        RUSTFS_SECRET_KEY: ${LOUEZ_STORAGE_SECRET}
+        RUSTFS_ADDRESS: 0.0.0.0:9000
+        RUSTFS_VOLUMES: /data
+        RUSTFS_CONSOLE_ENABLE: "false"
+      volumes:
+        - storage:/data
+  volumes:
+    data:
+    db:
+    storage:

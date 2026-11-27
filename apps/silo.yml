@@ -1,0 +1,24 @@
+id: silo
+name: SILO
+category: Databases
+description: S3-compatible object storage with persistent data. Other apps connect to http://<app-name>:9000 using the generated root credentials.
+service: silo
+port: 9000
+image: pgsty/silo
+image_tag: RELEASE.2026-11-12T00-00-00Z
+env:
+  MINIO_ROOT_USER: { description: S3 root access key, generate: true }
+  MINIO_ROOT_PASSWORD: { description: S3 root secret key, generate: true }
+connection: http://{host}:9000
+compose: |
+  services:
+    silo:
+      image: pgsty/silo:${IMAGE_TAG}
+      command: ["server", "/data", "--console-address", ":9001"]
+      environment:
+        MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+        MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      volumes:
+        - data:/data
+  volumes:
+    data:

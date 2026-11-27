@@ -1,0 +1,28 @@
+id: n8n
+name: n8n
+category: Automation
+description: n8n workflow automation with webhooks served on the app's domain. Create the owner account on first visit.
+service: n8n
+port: 5678
+expose: true
+image: n8nio/n8n
+image_tag: 2.50.3
+env:
+  N8N_URL: { value: '{url}', description: Public URL of the editor and webhooks, secret: false }
+  N8N_ENCRYPTION_KEY: { description: Encrypts saved credentials; keep it to restore a backup, generate: true }
+  GENERIC_TIMEZONE: { value: UTC, description: Timezone for schedules, secret: false }
+compose: |
+  services:
+    n8n:
+      image: n8nio/n8n:${IMAGE_TAG}
+      environment:
+        N8N_EDITOR_BASE_URL: ${N8N_URL}
+        N8N_WEBHOOK_URL: ${N8N_URL}
+        N8N_PROXY_HOPS: "1"
+        N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY}
+        GENERIC_TIMEZONE: ${GENERIC_TIMEZONE}
+        TZ: ${GENERIC_TIMEZONE}
+      volumes:
+        - data:/home/node/.n8n
+  volumes:
+    data:

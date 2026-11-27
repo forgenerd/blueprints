@@ -1,0 +1,43 @@
+id: codimd
+name: CodiMD
+category: Productivity
+description: CodiMD collaborative Markdown notes with PostgreSQL. Enter the public host name without https://, then register the first account from the sign-in page.
+service: codimd
+port: 3000
+expose: true
+image: hackmdio/hackmd
+image_tag: 2.6.1
+env:
+  CODIMD_DOMAIN: { description: Public host name without https://, secret: false }
+  CODIMD_DB_PASSWORD: { description: Password for CodiMD's PostgreSQL database, generate: true }
+  CODIMD_SESSION_SECRET: { description: Secret used to sign CodiMD session cookies, generate: true }
+compose: |
+  services:
+    codimd:
+      image: hackmdio/hackmd:${IMAGE_TAG}
+      environment:
+        CMD_DB_URL: postgres://codimd:${CODIMD_DB_PASSWORD}@db:5432/codimd
+        CMD_DOMAIN: ${CODIMD_DOMAIN}
+        CMD_PROTOCOL_USESSL: "true"
+        CMD_SESSION_SECRET: ${CODIMD_SESSION_SECRET}
+      volumes:
+        - uploads:/home/hackmd/app/public/uploads
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: postgres:18-alpine
+      environment:
+        POSTGRES_USER: codimd
+        POSTGRES_PASSWORD: ${CODIMD_DB_PASSWORD}
+        POSTGRES_DB: codimd
+      volumes:
+        - db:/var/lib/postgresql/data
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U codimd -d codimd"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    uploads:
+    db:

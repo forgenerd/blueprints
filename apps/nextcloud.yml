@@ -1,0 +1,90 @@
+id: nextcloud
+name: Nextcloud
+category: Files
+description: Nextcloud file hosting with MariaDB and Valkey. Sign in with the generated administrator password, then configure storage and notifications.
+service: nextcloud
+port: 80
+expose: true
+image: nextcloud
+image_tag: '35.0.3-apache'
+env:
+  NEXTCLOUD_URL: { value: '{url}', description: Public URL for Nextcloud, secret: false }
+  NEXTCLOUD_ADMIN_USER: { value: admin, description: Initial Nextcloud administrator username, secret: false }
+  NEXTCLOUD_ADMIN_PASSWORD: { description: Initial Nextcloud administrator password, generate: true }
+  NEXTCLOUD_DB_PASSWORD: { description: Password for Nextcloud's MariaDB user, generate: true }
+  NEXTCLOUD_DB_ROOT_PASSWORD: { description: Password for the MariaDB root account, generate: true }
+  NEXTCLOUD_REDIS_PASSWORD: { description: Password for Nextcloud's Valkey service, generate: true }
+  NEXTCLOUD_TRUSTED_PROXIES: { value: '10.0.0.0/8 172.16.0.0/12 192.168.0.0/16', description: Private proxy ranges trusted by Nextcloud, secret: false }
+compose: |
+  services:
+    nextcloud:
+      image: nextcloud:${IMAGE_TAG}
+      entrypoint:
+        - /bin/sh
+        - -c
+        - |
+          PUBLIC_URL="$${NEXTCLOUD_URL}"
+          NEXTCLOUD_HOST="$${PUBLIC_URL#https://}"
+          NEXTCLOUD_HOST="$${NEXTCLOUD_HOST#http://}"
+          export NEXTCLOUD_TRUSTED_DOMAINS="$${NEXTCLOUD_HOST}"
+          exec /entrypoint.sh "$${@}"
+        - /bin/sh
+      environment:
+        MYSQL_DATABASE: nextcloud
+        MYSQL_USER: nextcloud
+        MYSQL_PASSWORD: ${NEXTCLOUD_DB_PASSWORD}
+        MYSQL_HOST: db
+        NEXTCLOUD_ADMIN_USER: ${NEXTCLOUD_ADMIN_USER}
+        NEXTCLOUD_ADMIN_PASSWORD: ${NEXTCLOUD_ADMIN_PASSWORD}
+        REDIS_HOST: redis
+        REDIS_HOST_PASSWORD: ${NEXTCLOUD_REDIS_PASSWORD}
+        TRUSTED_PROXIES: ${NEXTCLOUD_TRUSTED_PROXIES}
+        OVERWRITEPROTOCOL: https
+        OVERWRITECLIURL: ${NEXTCLOUD_URL}
+      volumes:
+        - data:/var/www/html
+      depends_on:
+        db:
+          condition: service_healthy
+        redis:
+          condition: service_healthy
+    cron:
+      image: nextcloud:${IMAGE_TAG}
+      command: ["/cron.sh"]
+      volumes:
+        - data:/var/www/html
+      depends_on:
+        nextcloud:
+          condition: service_started
+    db:
+      image: mariadb:11.8
+      command: ["--transaction-isolation=READ-COMMITTED"]
+      environment:
+        MARIADB_DATABASE: nextcloud
+        MARIADB_USER: nextcloud
+        MARIADB_PASSWORD: ${NEXTCLOUD_DB_PASSWORD}
+        MARIADB_ROOT_PASSWORD: ${NEXTCLOUD_DB_ROOT_PASSWORD}
+      volumes:
+        - db:/var/lib/mysql
+      healthcheck:
+        test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+        interval: 5s
+        timeout: 3s
+        retries: 30
+        start_period: 20s
+    redis:
+      image: valkey/valkey:9-alpine
+      command: ["sh", "-c", "valkey-server --requirepass \"$${NEXTCLOUD_REDIS_PASSWORD}\""]
+      environment:
+        NEXTCLOUD_REDIS_PASSWORD: ${NEXTCLOUD_REDIS_PASSWORD}
+      volumes:
+        - redis:/data
+      healthcheck:
+        test: ["CMD-SHELL", "[ $$(valkey-cli --pass \"$${NEXTCLOUD_REDIS_PASSWORD}\" ping) = 'PONG' ]"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    data:
+    db:
+    redis:

@@ -1,0 +1,13 @@
+id: openspeedtest
+name: OpenSpeedTest
+category: Monitoring
+description: OpenSpeedTest self-hosted network speed test served over HTTP. Open the app URL and start a test.
+service: openspeedtest
+port: 3000
+expose: true
+image: openspeedtest/latest
+image_tag: 'v2.0.9'
+compose: |
+  services:
+    openspeedtest:
+      image: openspeedtest/latest:${IMAGE_TAG}

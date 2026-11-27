@@ -1,0 +1,25 @@
+id: grocy
+name: Grocy
+category: Productivity
+description: Grocy kitchen and household management app. Sign in with admin / admin on first visit and change the password.
+service: grocy
+port: 80
+expose: true
+image: lscr.io/linuxserver/grocy
+image_tag: v4.7.1-ls352
+env:
+  PUID: { value: '1000', description: User ID for files in the config volume, secret: false }
+  PGID: { value: '1000', description: Group ID for files in the config volume, secret: false }
+  TZ: { value: Etc/UTC, description: Container timezone, secret: false }
+compose: |
+  services:
+    grocy:
+      image: lscr.io/linuxserver/grocy:${IMAGE_TAG}
+      environment:
+        PUID: ${PUID}
+        PGID: ${PGID}
+        TZ: ${TZ}
+      volumes:
+        - config:/config
+  volumes:
+    config:

@@ -1,0 +1,31 @@
+id: mongodb
+name: MongoDB
+category: Databases
+description: MongoDB 8 with authentication and a persistent volume. Other apps connect at <app-name>:27017.
+service: mongodb
+port: 27017
+image: mongo
+image_tag: '8'
+env:
+  MONGO_INITDB_ROOT_USERNAME: { value: admin, description: MongoDB root user, secret: false }
+  MONGO_INITDB_ROOT_PASSWORD: { description: Password for the MongoDB root user, generate: true }
+connection: mongodb://${MONGO_INITDB_ROOT_USERNAME}:${MONGO_INITDB_ROOT_PASSWORD}@{host}:27017/?authSource=admin
+compose: |
+  services:
+    mongodb:
+      image: mongo:${IMAGE_TAG}
+      environment:
+        MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME}
+        MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD}
+      volumes:
+        - data:/data/db
+        - config:/data/configdb
+      healthcheck:
+        test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+        interval: 5s
+        timeout: 5s
+        retries: 30
+        start_period: 20s
+  volumes:
+    data:
+    config:

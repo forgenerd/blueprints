@@ -1,0 +1,26 @@
+id: chatwoot-botpress-bridge
+name: Chatwoot Botpress Bridge
+category: Communication
+description: Connects a Chatwoot agent bot to Botpress. Provide both service endpoints and tokens, then attach the bridge webhook to a Chatwoot inbox.
+service: bridge
+port: 3000
+expose: true
+image: douglara/chatwoot-botpress-bridge
+image_tag: '1'
+env:
+  CHATWOOT_ENDPOINT: { description: Chatwoot base URL, secret: false }
+  CHATWOOT_BOT_TOKEN: { description: Chatwoot agent bot token }
+  BOTPRESS_ENDPOINT: { description: Botpress base URL, secret: false }
+  BOTPRESS_BOT_ID: { description: Botpress bot ID, secret: false }
+  SECRET_KEY_BASE: { description: Secret used to sign bridge sessions, generate: true }
+compose: |
+  services:
+    bridge:
+      image: douglara/chatwoot-botpress-bridge:${IMAGE_TAG}
+      environment:
+        RAILS_ENV: production
+        CHATWOOT_ENDPOINT: ${CHATWOOT_ENDPOINT}
+        CHATWOOT_BOT_TOKEN: ${CHATWOOT_BOT_TOKEN}
+        BOTPRESS_ENDPOINT: ${BOTPRESS_ENDPOINT}
+        BOTPRESS_BOT_ID: ${BOTPRESS_BOT_ID}
+        SECRET_KEY_BASE: ${SECRET_KEY_BASE}

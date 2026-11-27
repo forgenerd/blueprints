@@ -1,0 +1,73 @@
+id: affine
+name: AFFiNE
+category: Productivity
+description: AFFiNE collaborative knowledge base. Create the initial administrator account on first visit; the first start runs a database migration.
+service: affine
+port: 3010
+expose: true
+image: ghcr.io/toeverything/affine
+image_tag: '0.27.4'
+env:
+  AFFINE_SERVER_EXTERNAL_URL: { value: '{url}', description: Public URL used in AFFiNE links, secret: false }
+  AFFINE_DB_PASSWORD: { description: Password for AFFiNE's PostgreSQL database, generate: true }
+compose: |
+  services:
+    affine:
+      image: ghcr.io/toeverything/affine:${IMAGE_TAG}
+      environment:
+        REDIS_SERVER_HOST: redis
+        DATABASE_URL: postgresql://affine:${AFFINE_DB_PASSWORD}@postgres:5432/affine
+        AFFINE_INDEXER_ENABLED: "false"
+        AFFINE_SERVER_EXTERNAL_URL: ${AFFINE_SERVER_EXTERNAL_URL}
+      volumes:
+        - storage:/root/.affine/storage
+        - config:/root/.affine/config
+      depends_on:
+        redis:
+          condition: service_healthy
+        postgres:
+          condition: service_healthy
+        migration:
+          condition: service_completed_successfully
+    migration:
+      image: ghcr.io/toeverything/affine:${IMAGE_TAG}
+      command: ["sh", "-c", "node ./scripts/self-host-predeploy.js"]
+      environment:
+        REDIS_SERVER_HOST: redis
+        DATABASE_URL: postgresql://affine:${AFFINE_DB_PASSWORD}@postgres:5432/affine
+        AFFINE_INDEXER_ENABLED: "false"
+      volumes:
+        - storage:/root/.affine/storage
+        - config:/root/.affine/config
+      depends_on:
+        redis:
+          condition: service_healthy
+        postgres:
+          condition: service_healthy
+    redis:
+      image: valkey/valkey:9-alpine
+      volumes:
+        - redis:/data
+      healthcheck:
+        test: ["CMD", "valkey-cli", "ping"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+    postgres:
+      image: pgvector/pgvector:pg16
+      environment:
+        POSTGRES_USER: affine
+        POSTGRES_PASSWORD: ${AFFINE_DB_PASSWORD}
+        POSTGRES_DB: affine
+      volumes:
+        - postgres:/var/lib/postgresql/data
+      healthcheck:
+        test: ["CMD", "pg_isready", "-U", "affine", "-d", "affine"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    storage:
+    config:
+    redis:
+    postgres:

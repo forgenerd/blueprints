@@ -1,0 +1,13 @@
+id: languagetool
+name: LanguageTool
+category: Productivity
+description: LanguageTool HTTP grammar and style checker for more than 25 languages. Test it with the /v2/check API endpoint.
+service: languagetool
+port: 8010
+expose: true
+image: erikvl87/languagetool
+image_tag: '6.8'
+compose: |
+  services:
+    languagetool:
+      image: erikvl87/languagetool:${IMAGE_TAG}

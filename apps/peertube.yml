@@ -1,0 +1,82 @@
+id: peertube
+name: PeerTube
+category: Media
+description: Federated video hosting with PostgreSQL, Valkey and persistent video storage. Enter the public hostname and administrator email, then sign in as root with the generated password.
+service: peertube
+port: 9000
+expose: true
+image: chocobozzz/peertube
+image_tag: 'v8.3.2'
+env:
+  PEERTUBE_HOSTNAME: { description: 'Public hostname without https://, for example video.example.com', secret: false }
+  PEERTUBE_ADMIN_EMAIL: { description: Administrator email address, secret: false }
+  PEERTUBE_DB_PASSWORD: { description: Password for PeerTube PostgreSQL, generate: true }
+  PEERTUBE_SECRET: { description: Secret used by PeerTube, generate: true }
+  PEERTUBE_ADMIN_PASSWORD: { description: Initial root administrator password, generate: true }
+compose: |
+  services:
+    peertube:
+      image: chocobozzz/peertube:${IMAGE_TAG}
+      environment:
+        PEERTUBE_DB_USERNAME: peertube
+        PEERTUBE_DB_PASSWORD: ${PEERTUBE_DB_PASSWORD}
+        PEERTUBE_DB_NAME: peertube
+        PEERTUBE_DB_HOSTNAME: db
+        PEERTUBE_DB_SSL: "false"
+        PEERTUBE_REDIS_HOSTNAME: redis
+        PEERTUBE_REDIS_PORT: "6379"
+        PEERTUBE_WEBSERVER_HOSTNAME: ${PEERTUBE_HOSTNAME}
+        PEERTUBE_WEBSERVER_PORT: "443"
+        PEERTUBE_WEBSERVER_HTTPS: "true"
+        PEERTUBE_TRUST_PROXY: '["127.0.0.1", "loopback", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"]'
+        PEERTUBE_SECRET: ${PEERTUBE_SECRET}
+        PEERTUBE_SMTP_HOSTNAME: postfix
+        PEERTUBE_SMTP_PORT: "25"
+        PEERTUBE_SMTP_FROM: noreply@${PEERTUBE_HOSTNAME}
+        PEERTUBE_SMTP_TLS: "false"
+        PEERTUBE_SMTP_DISABLE_STARTTLS: "false"
+        PEERTUBE_ADMIN_EMAIL: ${PEERTUBE_ADMIN_EMAIL}
+        PT_INITIAL_ROOT_PASSWORD: ${PEERTUBE_ADMIN_PASSWORD}
+      volumes:
+        - assets:/app/client/dist
+        - data:/data
+        - config:/config
+      depends_on:
+        db:
+          condition: service_healthy
+        redis:
+          condition: service_healthy
+        postfix:
+          condition: service_started
+    db:
+      image: postgres:17-alpine
+      environment:
+        POSTGRES_USER: peertube
+        POSTGRES_PASSWORD: ${PEERTUBE_DB_PASSWORD}
+        POSTGRES_DB: peertube
+      volumes:
+        - pgdata:/var/lib/postgresql/data
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U peertube -d peertube"]
+        interval: 5s
+        timeout: 3s
+        retries: 30
+    redis:
+      image: valkey/valkey:9-alpine
+      volumes:
+        - redisdata:/data
+      healthcheck:
+        test: ["CMD", "valkey-cli", "ping"]
+        interval: 5s
+        timeout: 3s
+        retries: 30
+    postfix:
+      image: mwader/postfix-relay:1.2.17
+      environment:
+        POSTFIX_myhostname: ${PEERTUBE_HOSTNAME}
+  volumes:
+    assets:
+    data:
+    config:
+    pgdata:
+    redisdata:

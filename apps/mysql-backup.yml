@@ -1,0 +1,33 @@
+id: mysql-backup
+name: MySQL Backup
+category: Databases
+description: MySQL dump scheduler that stores compressed backups in a persistent volume. Enter the source server, credentials and schedule before deployment.
+service: mysql-backup
+port: 3306
+image: databack/mysql-backup
+image_tag: '1.5.0'
+env:
+  MYSQL_BACKUP_DB_SERVER: { description: MySQL server hostname or address, secret: false }
+  MYSQL_BACKUP_DB_USER: { description: MySQL username, secret: false }
+  MYSQL_BACKUP_DB_PASSWORD: { description: Password for the source MySQL account }
+  MYSQL_BACKUP_DB_PORT: { value: '3306', description: MySQL server port, secret: false }
+  MYSQL_BACKUP_FREQUENCY: { value: '1440', description: Minutes between dumps, secret: false }
+  MYSQL_BACKUP_BEGIN: { value: '0200Z', description: UTC time to begin the dump schedule, secret: false }
+compose: |
+  services:
+    mysql-backup:
+      image: databack/mysql-backup:${IMAGE_TAG}
+      user: "0"
+      command: ["dump"]
+      environment:
+        DB_SERVER: ${MYSQL_BACKUP_DB_SERVER}
+        DB_PORT: ${MYSQL_BACKUP_DB_PORT}
+        DB_USER: ${MYSQL_BACKUP_DB_USER}
+        DB_PASS: ${MYSQL_BACKUP_DB_PASSWORD}
+        DB_DUMP_FREQUENCY: ${MYSQL_BACKUP_FREQUENCY}
+        DB_DUMP_BEGIN: ${MYSQL_BACKUP_BEGIN}
+        DB_DUMP_TARGET: /db
+      volumes:
+        - backups:/db
+  volumes:
+    backups:

@@ -1,0 +1,29 @@
+id: bazarr
+name: Bazarr
+category: Media
+description: Bazarr manages subtitles for Sonarr and Radarr libraries. Open the web UI on first visit and complete the Sonarr, Radarr and subtitle provider setup.
+service: bazarr
+port: 6767
+expose: true
+image: lscr.io/linuxserver/bazarr
+image_tag: 1.6.2
+env:
+  BAZARR_PUID: { value: '1000', description: User ID used by the container, secret: false }
+  BAZARR_PGID: { value: '1000', description: Group ID used by the container, secret: false }
+  BAZARR_TZ: { value: Etc/UTC, description: Container timezone, secret: false }
+compose: |
+  services:
+    bazarr:
+      image: lscr.io/linuxserver/bazarr:${IMAGE_TAG}
+      environment:
+        PUID: ${BAZARR_PUID}
+        PGID: ${BAZARR_PGID}
+        TZ: ${BAZARR_TZ}
+      volumes:
+        - config:/config
+        - movies:/movies
+        - tv:/tv
+  volumes:
+    config:
+    movies:
+    tv:

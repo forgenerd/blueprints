@@ -1,0 +1,31 @@
+id: duplicati
+name: Duplicati
+category: Admin tools
+description: Duplicati backup server with persistent configuration, source, and local-backup volumes. Set up a backup job on first visit.
+service: duplicati
+port: 8200
+expose: true
+image: duplicati/duplicati
+image_tag: 2.4.1.1
+env:
+  DUPLICATI_WEB_PASSWORD: { description: Password for the Duplicati web interface, generate: true }
+  DUPLICATI_SETTINGS_KEY: { description: Key that encrypts secrets stored in the Duplicati database, generate: true }
+  DUPLICATI_ALLOWED_HOSTNAME: { description: "Public hostname without https://, for example backups.example.com", secret: false }
+compose: |
+  services:
+    duplicati:
+      image: duplicati/duplicati:${IMAGE_TAG}
+      environment:
+        DUPLICATI__WEBSERVICE_PASSWORD: ${DUPLICATI_WEB_PASSWORD}
+        DUPLICATI__WEBSERVICE_ALLOWED_HOSTNAMES: ${DUPLICATI_ALLOWED_HOSTNAME}
+        DUPLICATI__WEBSERVICE_INTERFACE: any
+        DUPLICATI__DISABLE_DB_ENCRYPTION: "false"
+        SETTINGS_ENCRYPTION_KEY: ${DUPLICATI_SETTINGS_KEY}
+      volumes:
+        - data:/data
+        - backups:/backups
+        - source:/source
+  volumes:
+    data:
+    backups:
+    source:

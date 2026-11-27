@@ -1,0 +1,48 @@
+id: phpldapadmin
+name: phpLDAPadmin
+category: Admin tools
+description: Web interface for an OpenLDAP directory. On first visit, sign in as cn=admin with the root password printed by the LDAP service.
+service: phpldapadmin
+port: 8080
+expose: true
+image: phpldapadmin/phpldapadmin
+image_tag: '2.3.13'
+env:
+  LDAP_SUFFIX: { value: 'dc=example,dc=org', description: Base LDAP suffix used by the directory, secret: false }
+  APP_KEY: { description: Encryption key for phpLDAPadmin session data, generate: true }
+compose: |
+  services:
+    phpldapadmin:
+      image: phpldapadmin/phpldapadmin:${IMAGE_TAG}
+      environment:
+        APP_KEY: ${APP_KEY}
+        LDAP_HOST: ldap
+        LDAP_PORT: 3890
+        LDAP_CONNECTION: ldap
+        LDAP_LOGIN_ATTR: DN
+      volumes:
+        - config:/config
+        - data:/data
+      depends_on:
+        ldap:
+          condition: service_healthy
+    ldap:
+      image: osixia/openldap:2.6.15
+      environment:
+        OPENLDAP_BOOTSTRAP_ORGANIZATION: Example Org
+        OPENLDAP_BOOTSTRAP_SUFFIX: ${LDAP_SUFFIX}
+      volumes:
+        - ldap-conf:/etc/openldap/slapd.d
+        - ldap-data:/var/lib/openldap/openldap-data
+        - ldap-backups:/var/lib/openldap/openldap-backups
+      healthcheck:
+        test: ["CMD-SHELL", "ldapwhoami -H ldap://127.0.0.1:3890 >/dev/null 2>&1"]
+        interval: 5s
+        timeout: 3s
+        retries: 30
+  volumes:
+    config:
+    data:
+    ldap-conf:
+    ldap-data:
+    ldap-backups:

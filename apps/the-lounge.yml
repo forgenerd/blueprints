@@ -1,0 +1,18 @@
+id: the-lounge
+name: The Lounge
+category: Communication
+description: The Lounge is a persistent web IRC client with multi-user accounts and scrollback. Create the first account with `thelounge add <user>` before signing in.
+service: thelounge
+port: 9000
+expose: true
+image: thelounge/thelounge
+image_tag: '4.5.2'
+compose: |
+  services:
+    thelounge:
+      image: thelounge/thelounge:${IMAGE_TAG}
+      command: ["--config", "reverseProxy=true", "start"]
+      volumes:
+        - data:/var/opt/thelounge
+  volumes:
+    data:

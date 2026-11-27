@@ -1,0 +1,33 @@
+id: seerr
+name: Seerr
+category: Media
+description: Seerr manages Plex media discovery and requests for Sonarr and Radarr. Open the setup wizard on first visit to connect Plex and your media services.
+service: seerr
+port: 5055
+expose: true
+image: ghcr.io/seerr-team/seerr
+image_tag: 'v3.5.2'
+compose: |
+  services:
+    seerr:
+      image: ghcr.io/seerr-team/seerr:${IMAGE_TAG}
+      command:
+        - sh
+        - -c
+        - |
+          if [ ! -f /app/config/settings.json ]; then
+            printf '%s\n' '{"main":{"mediaServerType":4,"discoverRegion":"","streamingRegion":""},"network":{"trustProxy":true},"radarr":[],"sonarr":[],"migrations":[]}' > /app/config/settings.json
+          fi
+          exec npm start
+      environment:
+        PORT: "5055"
+      volumes:
+        - config:/app/config
+      healthcheck:
+        test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:5055/api/v1/settings/public || exit 1"]
+        interval: 15s
+        timeout: 3s
+        retries: 3
+        start_period: 20s
+  volumes:
+    config:

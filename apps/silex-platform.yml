@@ -1,0 +1,37 @@
+id: silex-platform
+name: Silex
+category: Websites
+description: Silex is a visual static-site builder with local persistent storage. Create an account on the first visit, then configure a storage and hosting connector before publishing.
+service: silex-platform
+port: 6805
+expose: true
+image: silexlabs/silex-platform
+image_tag: 3.10.0
+env:
+  SILEX_URL: { value: '{url}', description: Public HTTPS URL used for Silex links and callbacks, secret: false }
+  SILEX_SESSION_SECRET: { description: Secret used to sign Silex sessions, generate: true }
+  SILEX_HOST: { value: '0.0.0.0', description: Address for Silex to listen on, secret: false }
+  SILEX_FORCE_HTTPS: { value: 'true', description: Serve public URLs over HTTPS behind the proxy, secret: false }
+  SILEX_FORCE_HTTPS_TRUST_XFP_HEADER: { value: 'true', description: Trust the proxy X-Forwarded-Proto header, secret: false }
+  STORAGE_CONNECTORS: { value: fs, description: Storage connector used for site projects, secret: false }
+  HOSTING_CONNECTORS: { value: 'fs,download', description: Hosting connectors used to publish sites, secret: false }
+  SILEX_FS_ROOT: { value: /data/storage, description: Persistent local storage directory, secret: false }
+  SILEX_FS_HOSTING_ROOT: { value: /data/hosting, description: Persistent published-site directory, secret: false }
+compose: |
+  services:
+    silex-platform:
+      image: silexlabs/silex-platform:${IMAGE_TAG}
+      environment:
+        SILEX_URL: ${SILEX_URL}
+        SILEX_SESSION_SECRET: ${SILEX_SESSION_SECRET}
+        SILEX_HOST: ${SILEX_HOST}
+        SILEX_FORCE_HTTPS: ${SILEX_FORCE_HTTPS}
+        SILEX_FORCE_HTTPS_TRUST_XFP_HEADER: ${SILEX_FORCE_HTTPS_TRUST_XFP_HEADER}
+        STORAGE_CONNECTORS: ${STORAGE_CONNECTORS}
+        HOSTING_CONNECTORS: ${HOSTING_CONNECTORS}
+        SILEX_FS_ROOT: ${SILEX_FS_ROOT}
+        SILEX_FS_HOSTING_ROOT: ${SILEX_FS_HOSTING_ROOT}
+      volumes:
+        - data:/data
+  volumes:
+    data:

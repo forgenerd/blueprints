@@ -1,0 +1,25 @@
+id: jsreport
+name: jsreport
+category: Development
+description: jsreport report server for designing PDF, HTML, and Excel reports. Sign in with the configured administrator account after the first start.
+service: jsreport
+port: 5488
+expose: true
+image: jsreport/jsreport
+image_tag: 4.15.0-full
+env:
+  JSREPORT_ADMIN_USERNAME: { value: admin, description: Administrator username, secret: false }
+  JSREPORT_ADMIN_PASSWORD: { description: Administrator password, generate: true }
+  JSREPORT_SESSION_SECRET: { description: Secret used to sign login sessions, generate: true }
+compose: |
+  services:
+    jsreport:
+      image: jsreport/jsreport:${IMAGE_TAG}
+      environment:
+        extensions_authentication_admin_username: ${JSREPORT_ADMIN_USERNAME}
+        extensions_authentication_admin_password: ${JSREPORT_ADMIN_PASSWORD}
+        extensions_authentication_cookieSession_secret: ${JSREPORT_SESSION_SECRET}
+      volumes:
+        - data:/jsreport
+  volumes:
+    data:

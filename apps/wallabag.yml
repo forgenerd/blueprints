@@ -1,0 +1,54 @@
+id: wallabag
+name: Wallabag
+category: Productivity
+description: Wallabag saves and classifies web pages for later reading. Sign in with wallabag / wallabag on first visit and change the password.
+service: wallabag
+port: 80
+expose: true
+image: wallabag/wallabag
+image_tag: '2.6.19'
+env:
+  WALLABAG_URL: { value: '{url}', description: Public URL of the Wallabag instance, secret: false }
+  WALLABAG_SECRET: { description: Secret used by Wallabag to sign application data, generate: true }
+  WALLABAG_DB_PASSWORD: { description: Password for Wallabag's database user, generate: true }
+  WALLABAG_DB_ROOT_PASSWORD: { description: Password for the MariaDB root user, generate: true }
+compose: |
+  services:
+    wallabag:
+      image: wallabag/wallabag:${IMAGE_TAG}
+      environment:
+        MYSQL_ROOT_PASSWORD: ${WALLABAG_DB_ROOT_PASSWORD}
+        SYMFONY__ENV__DATABASE_DRIVER: pdo_mysql
+        SYMFONY__ENV__DATABASE_HOST: db
+        SYMFONY__ENV__DATABASE_PORT: "3306"
+        SYMFONY__ENV__DATABASE_NAME: wallabag
+        SYMFONY__ENV__DATABASE_USER: wallabag
+        SYMFONY__ENV__DATABASE_PASSWORD: ${WALLABAG_DB_PASSWORD}
+        SYMFONY__ENV__DATABASE_CHARSET: utf8mb4
+        SYMFONY__ENV__SECRET: ${WALLABAG_SECRET}
+        SYMFONY__ENV__DOMAIN_NAME: ${WALLABAG_URL}
+      volumes:
+        - data:/var/www/wallabag/data
+        - images:/var/www/wallabag/web/assets/images
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: mariadb:11.8
+      environment:
+        MARIADB_DATABASE: wallabag
+        MARIADB_USER: wallabag
+        MARIADB_PASSWORD: ${WALLABAG_DB_PASSWORD}
+        MARIADB_ROOT_PASSWORD: ${WALLABAG_DB_ROOT_PASSWORD}
+      volumes:
+        - db:/var/lib/mysql
+      healthcheck:
+        test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+        interval: 5s
+        timeout: 3s
+        retries: 30
+        start_period: 20s
+  volumes:
+    data:
+    images:
+    db:

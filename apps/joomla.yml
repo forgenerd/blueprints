@@ -1,0 +1,44 @@
+id: joomla
+name: Joomla
+category: Websites
+description: Joomla 6 content management system with its own MariaDB. Complete the web installer on first visit and create an administrator account.
+service: joomla
+port: 80
+expose: true
+image: joomla
+image_tag: 6.2.0-php8.5-apache
+env:
+  JOOMLA_DB_PASSWORD: { description: Password for Joomla's database user, generate: true }
+  JOOMLA_DB_ROOT_PASSWORD: { description: Password for the MariaDB root account, generate: true }
+compose: |
+  services:
+    joomla:
+      image: joomla:${IMAGE_TAG}
+      environment:
+        JOOMLA_DB_HOST: db:3306
+        JOOMLA_DB_NAME: joomla
+        JOOMLA_DB_USER: joomla
+        JOOMLA_DB_PASSWORD: ${JOOMLA_DB_PASSWORD}
+      volumes:
+        - content:/var/www/html
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: mariadb:11.8
+      environment:
+        MARIADB_DATABASE: joomla
+        MARIADB_USER: joomla
+        MARIADB_PASSWORD: ${JOOMLA_DB_PASSWORD}
+        MARIADB_ROOT_PASSWORD: ${JOOMLA_DB_ROOT_PASSWORD}
+      volumes:
+        - db:/var/lib/mysql
+      healthcheck:
+        test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+        interval: 5s
+        timeout: 3s
+        retries: 30
+        start_period: 20s
+  volumes:
+    content:
+    db:

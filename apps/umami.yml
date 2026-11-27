@@ -1,0 +1,37 @@
+id: umami
+name: Umami
+category: Analytics
+description: Umami 3 privacy-friendly web analytics with its own PostgreSQL. Sign in as admin / umami and change the password right away.
+service: umami
+port: 3000
+expose: true
+image: ghcr.io/umami-software/umami
+image_tag: '3.5'
+env:
+  APP_SECRET: { description: Signs login sessions, generate: true }
+  UMAMI_DB_PASSWORD: { description: Password for Umami's database, generate: true }
+compose: |
+  services:
+    umami:
+      image: ghcr.io/umami-software/umami:${IMAGE_TAG}
+      environment:
+        DATABASE_URL: postgresql://umami:${UMAMI_DB_PASSWORD}@db:5432/umami
+        APP_SECRET: ${APP_SECRET}
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: postgres:18-alpine
+      environment:
+        POSTGRES_USER: umami
+        POSTGRES_PASSWORD: ${UMAMI_DB_PASSWORD}
+        POSTGRES_DB: umami
+      volumes:
+        - db:/var/lib/postgresql
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U umami -d umami"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    db:

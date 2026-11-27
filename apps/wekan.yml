@@ -1,0 +1,40 @@
+id: wekan
+name: WeKan
+category: Productivity
+description: WeKan is a collaborative Kanban board backed by MongoDB. Open the app and create the first account, then review the admin settings.
+service: wekan
+port: 8080
+expose: true
+image: wekanteam/wekan
+image_tag: v13.36
+env:
+  WEKAN_URL: { value: '{url}', description: Public URL of the WeKan board, secret: false }
+compose: |
+  services:
+    wekan:
+      image: wekanteam/wekan:${IMAGE_TAG}
+      environment:
+        ROOT_URL: ${WEKAN_URL}
+        MONGO_URL: mongodb://db:27017/wekan
+        WRITABLE_PATH: /data
+        DDP_TRANSPORT: sockjs
+        DEFAULT_METEOR_REACTIVITY_ORDER: polling
+        METEOR_REACTIVITY_ORDER: polling
+      volumes:
+        - data:/data
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: mongo:7
+      volumes:
+        - db:/data/db
+      healthcheck:
+        test: ["CMD", "mongosh", "--host", "127.0.0.1", "--port", "27017", "--quiet", "--eval", "db.runCommand({ ping: 1 }).ok"]
+        interval: 5s
+        timeout: 3s
+        retries: 30
+        start_period: 20s
+  volumes:
+    data:
+    db:

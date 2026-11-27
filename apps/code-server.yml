@@ -1,0 +1,31 @@
+id: code-server
+name: code-server
+category: Development
+description: code-server runs VS Code in a browser. Open the app URL and sign in with the generated password.
+service: code-server
+port: 8080
+expose: true
+image: codercom/code-server
+image_tag: '4.146.0'
+env:
+  CODE_SERVER_PASSWORD: { description: Password for the browser-based VS Code, generate: true }
+compose: |
+  services:
+    code-server:
+      image: codercom/code-server:${IMAGE_TAG}
+      environment:
+        CODE_SERVER_PASSWORD: ${CODE_SERVER_PASSWORD}
+      entrypoint:
+        - /bin/sh
+        - -c
+        - |
+          set -eu
+          mkdir -p /home/coder/.config/code-server
+          if [ ! -f /home/coder/.config/code-server/config.yaml ]; then
+            printf '%s\n' 'bind-addr: 0.0.0.0:8080' 'auth: password' "password: $${CODE_SERVER_PASSWORD}" > /home/coder/.config/code-server/config.yaml
+          fi
+          exec /usr/bin/entrypoint.sh --bind-addr 0.0.0.0:8080 .
+      volumes:
+        - data:/home/coder
+  volumes:
+    data:

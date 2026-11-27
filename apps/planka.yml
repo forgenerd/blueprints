@@ -1,0 +1,50 @@
+id: planka
+name: Planka
+category: Productivity
+description: Realtime Kanban board with PostgreSQL. Sign in with the generated default admin credentials and change the password after the first visit.
+service: planka
+port: 1337
+expose: true
+image: ghcr.io/plankanban/planka
+image_tag: '2.3.1'
+env:
+  PLANKA_URL: { value: '{url}', description: Public URL of Planka, secret: false }
+  PLANKA_SECRET_KEY: { description: Key used to sign access tokens, generate: true }
+  PLANKA_DB_PASSWORD: { description: Password for Planka's PostgreSQL database, generate: true }
+  DEFAULT_ADMIN_EMAIL: { value: admin@example.com, description: Email for the default administrator, secret: false }
+  DEFAULT_ADMIN_PASSWORD: { description: Password for the default administrator, generate: true }
+compose: |
+  services:
+    planka:
+      image: ghcr.io/plankanban/planka:${IMAGE_TAG}
+      environment:
+        BASE_URL: ${PLANKA_URL}
+        DATABASE_URL: postgresql://planka:${PLANKA_DB_PASSWORD}@db:5432/planka
+        SECRET_KEY: ${PLANKA_SECRET_KEY}
+        TRUST_PROXY: "true"
+        DEFAULT_ADMIN_EMAIL: ${DEFAULT_ADMIN_EMAIL}
+        DEFAULT_ADMIN_PASSWORD: ${DEFAULT_ADMIN_PASSWORD}
+        DEFAULT_ADMIN_NAME: Admin
+        DEFAULT_ADMIN_USERNAME: admin
+        OUTGOING_BLOCKED_HOSTS: localhost,db
+      volumes:
+        - data:/app/data
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: postgres:16-alpine
+      environment:
+        POSTGRES_DB: planka
+        POSTGRES_USER: planka
+        POSTGRES_PASSWORD: ${PLANKA_DB_PASSWORD}
+      volumes:
+        - db:/var/lib/postgresql/data
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U planka -d planka"]
+        interval: 5s
+        timeout: 3s
+        retries: 30
+  volumes:
+    data:
+    db:

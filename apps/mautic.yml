@@ -1,0 +1,98 @@
+id: mautic
+name: Mautic
+category: Business
+description: Mautic marketing automation with MySQL. Complete the setup wizard on first visit and create the initial administrator account.
+service: mautic
+port: 80
+expose: true
+image: mautic/mautic
+image_tag: 7.2.3-apache
+env:
+  MAUTIC_DB_PASSWORD: { description: Password for Mautic's MySQL database user, generate: true }
+  MAUTIC_DB_ROOT_PASSWORD: { description: Password for the MySQL root account, generate: true }
+compose: |
+  services:
+    mautic:
+      image: mautic/mautic:${IMAGE_TAG}
+      entrypoint:
+        - /bin/bash
+        - -c
+        - |
+          printf '%s\n' 'ServerName localhost' 'SetEnvIf X-Forwarded-Proto https HTTPS=on' > /etc/apache2/conf-enabled/forgenerd-proxy.conf
+          exec /entrypoint.sh
+      environment:
+        DOCKER_MAUTIC_ROLE: mautic_web
+        MAUTIC_DB_HOST: db
+        MAUTIC_DB_PORT: "3306"
+        MAUTIC_DB_DATABASE: mautic
+        MAUTIC_DB_USER: mautic
+        MAUTIC_DB_PASSWORD: ${MAUTIC_DB_PASSWORD}
+      volumes:
+        - config:/var/www/html/config
+        - logs:/var/www/html/var/logs
+        - media-files:/var/www/html/docroot/media/files
+        - media-images:/var/www/html/docroot/media/images
+      depends_on:
+        db:
+          condition: service_healthy
+      healthcheck:
+        test: ["CMD-SHELL", "curl -fsS http://localhost/ >/dev/null"]
+        interval: 10s
+        timeout: 5s
+        retries: 30
+        start_period: 30s
+    cron:
+      image: mautic/mautic:${IMAGE_TAG}
+      environment:
+        DOCKER_MAUTIC_ROLE: mautic_cron
+        MAUTIC_DB_HOST: db
+        MAUTIC_DB_PORT: "3306"
+        MAUTIC_DB_DATABASE: mautic
+        MAUTIC_DB_USER: mautic
+        MAUTIC_DB_PASSWORD: ${MAUTIC_DB_PASSWORD}
+      volumes:
+        - config:/var/www/html/config
+        - logs:/var/www/html/var/logs
+        - media-files:/var/www/html/docroot/media/files
+        - media-images:/var/www/html/docroot/media/images
+      depends_on:
+        mautic:
+          condition: service_healthy
+    worker:
+      image: mautic/mautic:${IMAGE_TAG}
+      environment:
+        DOCKER_MAUTIC_ROLE: mautic_worker
+        MAUTIC_DB_HOST: db
+        MAUTIC_DB_PORT: "3306"
+        MAUTIC_DB_DATABASE: mautic
+        MAUTIC_DB_USER: mautic
+        MAUTIC_DB_PASSWORD: ${MAUTIC_DB_PASSWORD}
+      volumes:
+        - config:/var/www/html/config
+        - logs:/var/www/html/var/logs
+        - media-files:/var/www/html/docroot/media/files
+        - media-images:/var/www/html/docroot/media/images
+      depends_on:
+        mautic:
+          condition: service_healthy
+    db:
+      image: mysql:8.4
+      environment:
+        MYSQL_DATABASE: mautic
+        MYSQL_USER: mautic
+        MYSQL_PASSWORD: ${MAUTIC_DB_PASSWORD}
+        MYSQL_ROOT_PASSWORD: ${MAUTIC_DB_ROOT_PASSWORD}
+      volumes:
+        - db:/var/lib/mysql
+      healthcheck:
+        test: ["CMD-SHELL", "MYSQL_PWD=\"$${MYSQL_PASSWORD}\" mysqladmin ping -h 127.0.0.1 -umautic --silent"]
+        interval: 5s
+        timeout: 3s
+        retries: 30
+        start_period: 20s
+  volumes:
+    config:
+    logs:
+    media-files:
+    media-images:
+    db:

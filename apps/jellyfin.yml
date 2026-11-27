@@ -1,0 +1,21 @@
+id: jellyfin
+name: Jellyfin
+category: Media
+description: Jellyfin media server with persistent configuration and media volumes. Complete the setup wizard on first visit, then add libraries under /media.
+service: jellyfin
+port: 8096
+expose: true
+image: jellyfin/jellyfin
+image_tag: '12.4'
+compose: |
+  services:
+    jellyfin:
+      image: jellyfin/jellyfin:${IMAGE_TAG}
+      volumes:
+        - config:/config
+        - cache:/cache
+        - media:/media
+  volumes:
+    config:
+    cache:
+    media:

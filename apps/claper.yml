@@ -1,0 +1,44 @@
+id: claper
+name: Claper
+category: Communication
+description: Interactive presentation and audience engagement platform with PostgreSQL. Sign in as admin@claper.co / claper on first visit and change the password.
+service: claper
+port: 4000
+expose: true
+image: ghcr.io/claperco/claper
+image_tag: '3.3'
+env:
+  CLAPER_URL: { value: '{url}', description: Public URL of Claper, secret: false }
+  CLAPER_SECRET_KEY_BASE: { description: Secret used to sign Claper sessions, generate: true }
+  CLAPER_DB_PASSWORD: { description: Password for Claper's PostgreSQL database, generate: true }
+compose: |
+  services:
+    claper:
+      image: ghcr.io/claperco/claper:${IMAGE_TAG}
+      environment:
+        DATABASE_URL: postgres://claper:${CLAPER_DB_PASSWORD}@db:5432/claper
+        SECRET_KEY_BASE: ${CLAPER_SECRET_KEY_BASE}
+        BASE_URL: ${CLAPER_URL}
+        SECURE_COOKIE: "true"
+        REMOTE_IP_PROXIES: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+      volumes:
+        - uploads:/app/uploads
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: postgres:18-alpine
+      environment:
+        POSTGRES_USER: claper
+        POSTGRES_PASSWORD: ${CLAPER_DB_PASSWORD}
+        POSTGRES_DB: claper
+      volumes:
+        - db:/var/lib/postgresql
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U claper -d claper"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    uploads:
+    db:

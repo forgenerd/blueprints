@@ -1,0 +1,24 @@
+id: changedetection
+name: ChangeDetection.io
+category: Monitoring
+description: Website change monitoring with notifications. Open the dashboard on first visit and add a watch to begin monitoring.
+service: changedetection
+port: 5000
+expose: true
+image: dgtlmoon/changedetection.io
+image_tag: '0.70.4'
+env:
+  CHANGEDETECTION_URL: { value: '{url}', description: Public URL used in notification links, secret: false }
+compose: |
+  services:
+    changedetection:
+      image: dgtlmoon/changedetection.io:${IMAGE_TAG}
+      environment:
+        BASE_URL: ${CHANGEDETECTION_URL}
+        SOCKETIO_CORS_ORIGINS: ${CHANGEDETECTION_URL}
+        USE_X_SETTINGS: "1"
+        USE_X_SETTINGS_TRUSTED_PROXIES: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+      volumes:
+        - data:/datastore
+  volumes:
+    data:

@@ -1,0 +1,83 @@
+id: linkace
+name: LinkAce
+category: Productivity
+description: Self-hosted link archive with MariaDB, Redis-compatible caching, and Meilisearch. Open the site and complete the setup wizard to create the first account.
+service: linkace
+port: 80
+expose: true
+image: linkace/linkace
+image_tag: 'v2.6.4'
+env:
+  APP_URL: { value: '{url}', description: Public URL used in links and notifications, secret: false }
+  APP_KEY: { description: Laravel application encryption key, generate: true }
+  DB_PASSWORD: { description: LinkAce database password, generate: true }
+  DB_ROOT_PASSWORD: { description: MariaDB root password, generate: true }
+  REDIS_PASSWORD: { description: Redis-compatible cache password, generate: true }
+  MEILISEARCH_KEY: { description: Meilisearch master key, generate: true }
+  TRUSTED_PROXIES: { value: '10.0.0.0/8,172.16.0.0/12,192.168.0.0/16', description: Private reverse proxy ranges trusted by LinkAce, secret: false }
+compose: |
+  services:
+    linkace:
+      image: linkace/linkace:${IMAGE_TAG}
+      environment:
+        APP_URL: ${APP_URL}
+        APP_KEY: ${APP_KEY}
+        TRUSTED_PROXIES: ${TRUSTED_PROXIES}
+        DB_CONNECTION: mysql
+        DB_HOST: db
+        DB_PORT: "3306"
+        DB_DATABASE: linkace
+        DB_USERNAME: linkace
+        DB_PASSWORD: ${DB_PASSWORD}
+        REDIS_HOST: cache
+        REDIS_PASSWORD: ${REDIS_PASSWORD}
+        REDIS_PORT: "6379"
+        APP_SEARCH_DRIVER: meilisearch
+        MEILISEARCH_HOST: http://meilisearch:7700
+        MEILISEARCH_KEY: ${MEILISEARCH_KEY}
+      depends_on:
+        db:
+          condition: service_healthy
+        cache:
+          condition: service_healthy
+        meilisearch:
+          condition: service_started
+    db:
+      image: mariadb:11.8
+      environment:
+        MYSQL_DATABASE: linkace
+        MYSQL_USER: linkace
+        MYSQL_PASSWORD: ${DB_PASSWORD}
+        MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      volumes:
+        - db:/var/lib/mysql
+      healthcheck:
+        test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+        interval: 5s
+        timeout: 3s
+        retries: 30
+        start_period: 20s
+    cache:
+      image: valkey/valkey:9-alpine
+      environment:
+        REDIS_PASSWORD: ${REDIS_PASSWORD}
+      command: ["valkey-server", "--requirepass", "${REDIS_PASSWORD}"]
+      volumes:
+        - cache:/data
+      healthcheck:
+        test: ["CMD-SHELL", "valkey-cli -a \"$${REDIS_PASSWORD}\" ping | grep -q PONG"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+    meilisearch:
+      image: getmeili/meilisearch:v1.58
+      environment:
+        MEILI_ENV: production
+        MEILI_NO_ANALYTICS: "true"
+        MEILI_MASTER_KEY: ${MEILISEARCH_KEY}
+      volumes:
+        - meilisearch:/meili_data
+  volumes:
+    db:
+    cache:
+    meilisearch:

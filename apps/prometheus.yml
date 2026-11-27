@@ -1,0 +1,17 @@
+id: prometheus
+name: Prometheus
+category: Monitoring
+description: Prometheus collects and queries time-series metrics. Open the web UI to inspect the built-in configuration and add scrape targets as needed.
+service: prometheus
+port: 9090
+expose: true
+image: prom/prometheus
+image_tag: v3.16.0
+compose: |
+  services:
+    prometheus:
+      image: prom/prometheus:${IMAGE_TAG}
+      volumes:
+        - data:/prometheus
+  volumes:
+    data:

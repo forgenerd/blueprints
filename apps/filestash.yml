@@ -1,0 +1,17 @@
+id: filestash
+name: Filestash
+category: Files
+description: Web file manager for SFTP, S3, FTP, WebDAV and other backends. Set the administrator password on first visit, then choose a storage preset.
+service: filestash
+port: 8334
+expose: true
+image: machines/filestash
+image_tag: lowa
+compose: |
+  services:
+    filestash:
+      image: machines/filestash:${IMAGE_TAG}
+      volumes:
+        - state:/app/data/state
+  volumes:
+    state:

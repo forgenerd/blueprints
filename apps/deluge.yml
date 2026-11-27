@@ -1,0 +1,29 @@
+id: deluge
+name: Deluge
+category: Media
+description: BitTorrent client with a web UI and plugin support. Sign in with admin / deluge on first visit and change the password immediately.
+service: deluge
+port: 8112
+expose: true
+image: lscr.io/linuxserver/deluge
+image_tag: 2.2.0
+env:
+  DELUGE_PUID: { value: '1000', description: User ID used by the container, secret: false }
+  DELUGE_PGID: { value: '1000', description: Group ID used by the container, secret: false }
+  DELUGE_TZ: { value: UTC, description: Container timezone, secret: false }
+compose: |
+  services:
+    deluge:
+      image: lscr.io/linuxserver/deluge:${IMAGE_TAG}
+      environment:
+        PUID: ${DELUGE_PUID}
+        PGID: ${DELUGE_PGID}
+        TZ: ${DELUGE_TZ}
+      volumes:
+        - config:/config
+        - downloads:/downloads
+        - watch:/watch
+  volumes:
+    config:
+    downloads:
+    watch:

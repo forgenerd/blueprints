@@ -1,0 +1,29 @@
+id: percona
+name: Percona Server for MySQL
+category: Databases
+description: Percona Server for MySQL 9.7 with persistent data and logs. Connect internal clients to the deployed app host on port 3306.
+service: percona
+port: 3306
+image: percona/percona-server
+image_tag: '9.7.2'
+env:
+  MYSQL_ROOT_PASSWORD: { description: Password for the Percona root user, generate: true }
+connection: mysql://root:${MYSQL_ROOT_PASSWORD}@{host}:3306
+compose: |
+  services:
+    percona:
+      image: percona/percona-server:${IMAGE_TAG}
+      environment:
+        MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      volumes:
+        - data:/var/lib/mysql
+        - logs:/var/log/mysql
+      healthcheck:
+        test: ["CMD-SHELL", "MYSQL_PWD=\"$${MYSQL_ROOT_PASSWORD}\" mysqladmin ping -h 127.0.0.1 -uroot --silent"]
+        interval: 5s
+        timeout: 3s
+        retries: 30
+        start_period: 20s
+  volumes:
+    data:
+    logs:

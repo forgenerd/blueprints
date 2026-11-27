@@ -1,0 +1,21 @@
+id: prowlarr
+name: Prowlarr
+category: Media
+description: Prowlarr manages torrent and Usenet indexers for the Arr applications. Open the web UI on first visit and set authentication under Settings, General.
+service: prowlarr
+port: 9696
+expose: true
+image: lscr.io/linuxserver/prowlarr
+image_tag: '3.1.0'
+compose: |
+  services:
+    prowlarr:
+      image: lscr.io/linuxserver/prowlarr:${IMAGE_TAG}
+      environment:
+        PUID: "1000"
+        PGID: "1000"
+        TZ: Etc/UTC
+      volumes:
+        - config:/config
+  volumes:
+    config:

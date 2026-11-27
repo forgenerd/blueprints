@@ -1,0 +1,70 @@
+id: moodle
+name: Moodle
+category: Productivity
+description: Moodle learning management system with MariaDB. Sign in as admin with the generated password, then finish site administration and email setup.
+service: moodle
+port: 8080
+expose: true
+image: bitnamilegacy/moodle
+image_tag: '5.0.2'
+env:
+  MOODLE_URL: { value: '{url}', description: Public URL for Moodle, secret: false }
+  MOODLE_ADMIN_PASSWORD: { description: Initial Moodle administrator password, generate: true }
+  MOODLE_DB_PASSWORD: { description: Password for Moodle's MariaDB user, generate: true }
+  MOODLE_DB_ROOT_PASSWORD: { description: Password for the MariaDB root account, generate: true }
+  MOODLE_ADMIN_EMAIL: { value: admin@example.com, description: Initial Moodle administrator email, secret: false }
+  MOODLE_SITE_NAME: { value: Moodle, description: Moodle site name, secret: false }
+compose: |
+  services:
+    moodle:
+      image: bitnamilegacy/moodle:${IMAGE_TAG}
+      entrypoint:
+        - /bin/sh
+        - -c
+        - |
+          PUBLIC_URL="$${MOODLE_URL}"
+          MOODLE_HOST="$${PUBLIC_URL#https://}"
+          MOODLE_HOST="$${MOODLE_HOST#http://}"
+          export MOODLE_HOST
+          exec /opt/bitnami/scripts/moodle/entrypoint.sh "$${@}"
+        - /bin/sh
+      environment:
+        MOODLE_URL: ${MOODLE_URL}
+        MOODLE_DATABASE_TYPE: mariadb
+        MOODLE_DATABASE_HOST: db
+        MOODLE_DATABASE_PORT_NUMBER: "3306"
+        MOODLE_DATABASE_USER: moodle
+        MOODLE_DATABASE_NAME: moodle
+        MOODLE_DATABASE_PASSWORD: ${MOODLE_DB_PASSWORD}
+        MOODLE_USERNAME: admin
+        MOODLE_PASSWORD: ${MOODLE_ADMIN_PASSWORD}
+        MOODLE_EMAIL: ${MOODLE_ADMIN_EMAIL}
+        MOODLE_SITE_NAME: ${MOODLE_SITE_NAME}
+        MOODLE_REVERSEPROXY: "true"
+        MOODLE_SSLPROXY: "true"
+        ALLOW_EMPTY_PASSWORD: "no"
+      volumes:
+        - moodle:/bitnami/moodle
+        - moodledata:/bitnami/moodledata
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: mariadb:11.8
+      environment:
+        MARIADB_DATABASE: moodle
+        MARIADB_USER: moodle
+        MARIADB_PASSWORD: ${MOODLE_DB_PASSWORD}
+        MARIADB_ROOT_PASSWORD: ${MOODLE_DB_ROOT_PASSWORD}
+      volumes:
+        - db:/var/lib/mysql
+      healthcheck:
+        test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+        interval: 5s
+        timeout: 3s
+        retries: 30
+        start_period: 20s
+  volumes:
+    moodle:
+    moodledata:
+    db:

@@ -1,0 +1,56 @@
+id: splitpro
+name: SplitPro
+category: Productivity
+description: SplitPro expense sharing with PostgreSQL. Configure Google OAuth and use its callback URL before the first sign-in.
+service: splitpro
+port: 3000
+expose: true
+image: ossapps/splitpro
+image_tag: v2.1.6
+env:
+  SPLITPRO_PUBLIC_URL: { value: '{url}', description: Public URL used by NextAuth, secret: false }
+  SPLITPRO_NEXTAUTH_SECRET: { description: Secret used to sign SplitPro sessions, generate: true }
+  SPLITPRO_DB_PASSWORD: { description: Password for SplitPro's PostgreSQL database, generate: true }
+  GOOGLE_CLIENT_ID: { description: Google OAuth client ID, secret: false }
+  GOOGLE_CLIENT_SECRET: { description: Google OAuth client secret }
+compose: |
+  services:
+    splitpro:
+      image: ossapps/splitpro:${IMAGE_TAG}
+      environment:
+        PORT: "3000"
+        HOSTNAME: 0.0.0.0
+        DATABASE_URL: postgresql://postgres:${SPLITPRO_DB_PASSWORD}@db:5432/splitpro
+        NEXTAUTH_URL: ${SPLITPRO_PUBLIC_URL}
+        NEXTAUTH_SECRET: ${SPLITPRO_NEXTAUTH_SECRET}
+        GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+        GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
+      volumes:
+        - uploads:/app/uploads
+      depends_on:
+        db:
+          condition: service_healthy
+    db:
+      image: ossapps/postgres:17.7-trixie
+      command:
+        - postgres
+        - -c
+        - shared_preload_libraries=pg_cron
+        - -c
+        - cron.database_name=splitpro
+        - -c
+        - cron.timezone=UTC
+      environment:
+        POSTGRES_USER: postgres
+        POSTGRES_PASSWORD: ${SPLITPRO_DB_PASSWORD}
+        POSTGRES_DB: splitpro
+      volumes:
+        - db:/var/lib/postgresql/data
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U postgres -d splitpro"]
+        interval: 5s
+        timeout: 3s
+        retries: 30
+  volumes:
+    uploads:
+    db:

@@ -1,0 +1,134 @@
+id: netbox
+name: NetBox
+category: Admin tools
+description: NetBox IP address management and data center inventory with PostgreSQL and Valkey. Sign in as admin with the generated password after the initial migrations finish.
+service: netbox
+port: 8080
+expose: true
+image: netboxcommunity/netbox
+image_tag: 'v4.7.6-5.1.2'
+env:
+  NETBOX_URL: { value: '{url}', description: Public URL for NetBox, secret: false }
+  NETBOX_ADMIN_PASSWORD: { description: Initial NetBox administrator password, generate: true }
+  NETBOX_DB_PASSWORD: { description: Password for NetBox's PostgreSQL user, generate: true }
+  NETBOX_REDIS_PASSWORD: { description: Password for NetBox's Valkey services, generate: true }
+  NETBOX_SECRET_KEY: { description: Secret key used to protect NetBox sessions, generate: true }
+  NETBOX_API_TOKEN_PEPPER: { description: Pepper used to protect NetBox API tokens, generate: true }
+  NETBOX_ADMIN_USER: { value: admin, description: Initial NetBox administrator username, secret: false }
+  NETBOX_ADMIN_EMAIL: { value: admin@example.com, description: Initial NetBox administrator email, secret: false }
+compose: |
+  services:
+    netbox:
+      image: netboxcommunity/netbox:${IMAGE_TAG}
+      user: "netbox:root"
+      environment:
+        ALLOWED_HOSTS: "*"
+        CSRF_TRUSTED_ORIGINS: ${NETBOX_URL}
+        DB_HOST: postgres
+        DB_PORT: "5432"
+        DB_NAME: netbox
+        DB_USER: netbox
+        DB_PASSWORD: ${NETBOX_DB_PASSWORD}
+        REDIS_HOST: redis
+        REDIS_PORT: "6379"
+        REDIS_PASSWORD: ${NETBOX_REDIS_PASSWORD}
+        REDIS_DATABASE: "0"
+        REDIS_CACHE_HOST: redis-cache
+        REDIS_CACHE_PORT: "6379"
+        REDIS_CACHE_PASSWORD: ${NETBOX_REDIS_PASSWORD}
+        REDIS_CACHE_DATABASE: "1"
+        SECRET_KEY: ${NETBOX_SECRET_KEY}
+        API_TOKEN_PEPPER_1: ${NETBOX_API_TOKEN_PEPPER}
+        SKIP_SUPERUSER: "false"
+        SUPERUSER_NAME: ${NETBOX_ADMIN_USER}
+        SUPERUSER_EMAIL: ${NETBOX_ADMIN_EMAIL}
+        SUPERUSER_PASSWORD: ${NETBOX_ADMIN_PASSWORD}
+      volumes:
+        - media:/opt/netbox/netbox/media
+        - reports:/opt/netbox/netbox/reports
+        - scripts:/opt/netbox/netbox/scripts
+      depends_on:
+        postgres:
+          condition: service_healthy
+        redis:
+          condition: service_healthy
+        redis-cache:
+          condition: service_healthy
+      healthcheck:
+        test: ["CMD", "/opt/netbox/health.sh"]
+        start_period: 90s
+        timeout: 3s
+        interval: 15s
+        retries: 10
+    netbox-worker:
+      image: netboxcommunity/netbox:${IMAGE_TAG}
+      user: "netbox:root"
+      command: ["/opt/netbox/venv/bin/python", "/opt/netbox/netbox/manage.py", "rqworker"]
+      environment:
+        DB_HOST: postgres
+        DB_PORT: "5432"
+        DB_NAME: netbox
+        DB_USER: netbox
+        DB_PASSWORD: ${NETBOX_DB_PASSWORD}
+        REDIS_HOST: redis
+        REDIS_PORT: "6379"
+        REDIS_PASSWORD: ${NETBOX_REDIS_PASSWORD}
+        REDIS_DATABASE: "0"
+        REDIS_CACHE_HOST: redis-cache
+        REDIS_CACHE_PORT: "6379"
+        REDIS_CACHE_PASSWORD: ${NETBOX_REDIS_PASSWORD}
+        REDIS_CACHE_DATABASE: "1"
+        SECRET_KEY: ${NETBOX_SECRET_KEY}
+        API_TOKEN_PEPPER_1: ${NETBOX_API_TOKEN_PEPPER}
+      volumes:
+        - media:/opt/netbox/netbox/media
+        - reports:/opt/netbox/netbox/reports
+        - scripts:/opt/netbox/netbox/scripts
+      depends_on:
+        netbox:
+          condition: service_healthy
+    postgres:
+      image: postgres:18-alpine
+      environment:
+        POSTGRES_DB: netbox
+        POSTGRES_USER: netbox
+        POSTGRES_PASSWORD: ${NETBOX_DB_PASSWORD}
+      volumes:
+        - postgres:/var/lib/postgresql
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U netbox -d netbox"]
+        interval: 5s
+        timeout: 3s
+        retries: 30
+        start_period: 20s
+    redis:
+      image: valkey/valkey:9-alpine
+      command: ["sh", "-c", "valkey-server --appendonly yes --requirepass \"$${NETBOX_REDIS_PASSWORD}\""]
+      environment:
+        NETBOX_REDIS_PASSWORD: ${NETBOX_REDIS_PASSWORD}
+      volumes:
+        - redis:/data
+      healthcheck:
+        test: ["CMD-SHELL", "[ $$(valkey-cli --pass \"$${NETBOX_REDIS_PASSWORD}\" ping) = 'PONG' ]"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+    redis-cache:
+      image: valkey/valkey:9-alpine
+      command: ["sh", "-c", "valkey-server --requirepass \"$${NETBOX_REDIS_PASSWORD}\""]
+      environment:
+        NETBOX_REDIS_PASSWORD: ${NETBOX_REDIS_PASSWORD}
+      volumes:
+        - redis-cache:/data
+      healthcheck:
+        test: ["CMD-SHELL", "[ $$(valkey-cli --pass \"$${NETBOX_REDIS_PASSWORD}\" ping) = 'PONG' ]"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  volumes:
+    media:
+    reports:
+    scripts:
+    postgres:
+    redis:
+    redis-cache:
